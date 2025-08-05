@@ -69,7 +69,7 @@ export default function Footer() {
             <h4 className="text-lg font-semibold mb-4">Quick Links</h4>
             <ul className="space-y-2">
               {footerLinks.quickLinks.map((link) => (
-                <li key={link.href}>
+                <li key={link.label}>
                   <Link 
                     href={link.href} 
                     className="text-gray-400 hover:text-white transition-colors"
@@ -87,7 +87,7 @@ export default function Footer() {
             <h4 className="text-lg font-semibold mb-4">For Bakers</h4>
             <ul className="space-y-2">
               {footerLinks.forBakers.map((link) => (
-                <li key={link.href}>
+                <li key={link.label}>
                   <Link 
                     href={link.href} 
                     className="text-gray-400 hover:text-white transition-colors"
@@ -105,7 +105,7 @@ export default function Footer() {
             <h4 className="text-lg font-semibold mb-4">Support</h4>
             <ul className="space-y-2">
               {footerLinks.support.map((link) => (
-                <li key={link.href}>
+                <li key={link.label}>
                   <Link 
                     href={link.href} 
                     className="text-gray-400 hover:text-white transition-colors"
