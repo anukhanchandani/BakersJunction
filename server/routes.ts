@@ -405,12 +405,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Products API
   app.get("/api/products", async (req, res) => {
     try {
-      const { category, location, tags, page = '1', limit = '8' } = req.query;
+      const { category, location, tags, page = '1', limit = '8', availableDate, availabilityType } = req.query;
       const filters: any = {};
       
       if (category) filters.category = category as string;
       if (location) filters.location = location as string;
       if (tags) filters.tags = (tags as string).split(',');
+      if (availableDate) filters.availableDate = availableDate as string;
+      if (availabilityType) filters.availabilityType = availabilityType as string;
       
       const pageNum = parseInt(page as string, 10);
       const limitNum = parseInt(limit as string, 10);

@@ -3,22 +3,32 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Search, Filter } from "lucide-react";
+import { Search, Filter, Clock } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import ProductCard from "@/components/product-card";
+import AvailabilityFilter from "@/components/availability-filter";
 
 export default function Marketplace() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [allProducts, setAllProducts] = useState<any[]>([]);
+  const [availabilityFilters, setAvailabilityFilters] = useState<{ availableDate?: string; availabilityType?: string }>({});
+  const [showAvailabilityFilter, setShowAvailabilityFilter] = useState(false);
 
   const { data: productData, isLoading, error, isFetched } = useQuery({
-    queryKey: ["/api/products", "marketplace", selectedCategory, currentPage],
+    queryKey: ["/api/products", "marketplace", selectedCategory, currentPage, availabilityFilters],
     queryFn: async () => {
-      console.log("Fetching products with params:", { selectedCategory, currentPage });
+      console.log("Fetching products with params:", { selectedCategory, currentPage, availabilityFilters });
       const params = new URLSearchParams();
       if (selectedCategory !== "all") {
         params.append("category", selectedCategory);
+      }
+      if (availabilityFilters.availableDate) {
+        params.append("availableDate", availabilityFilters.availableDate);
+      }
+      if (availabilityFilters.availabilityType) {
+        params.append("availabilityType", availabilityFilters.availabilityType);
       }
       params.append("page", currentPage.toString());
       params.append("limit", "8");
@@ -81,6 +91,12 @@ export default function Marketplace() {
     setCurrentPage(prev => prev + 1);
   };
 
+  const handleAvailabilityFilterChange = (filters: { availableDate?: string; availabilityType?: string }) => {
+    setAvailabilityFilters(filters);
+    setCurrentPage(1); // Reset to first page when applying filters
+    setAllProducts([]); // Clear existing products
+  };
+
 
 
   return (
@@ -128,6 +144,33 @@ export default function Marketplace() {
               {tag}
             </Badge>
           ))}
+        </div>
+
+        {/* Availability Filter */}
+        <div className="relative">
+          <Collapsible open={showAvailabilityFilter} onOpenChange={setShowAvailabilityFilter}>
+            <CollapsibleTrigger asChild>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                data-testid="availability-filter-toggle"
+              >
+                <Clock className="w-4 h-4 mr-2" />
+                Availability Filter
+                {(availabilityFilters.availableDate || availabilityFilters.availabilityType) && (
+                  <Badge variant="secondary" className="ml-2 px-1 py-0 text-xs">
+                    Active
+                  </Badge>
+                )}
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="absolute left-0 z-10 mt-2 w-80">
+              <AvailabilityFilter 
+                onFilterChange={handleAvailabilityFilterChange}
+                className="shadow-lg"
+              />
+            </CollapsibleContent>
+          </Collapsible>
         </div>
       </div>
 

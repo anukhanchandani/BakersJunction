@@ -1,5 +1,5 @@
 import { sql, relations } from "drizzle-orm";
-import { pgTable, text, varchar, integer, decimal, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, decimal, boolean, timestamp, jsonb, date } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -35,6 +35,14 @@ export const products = pgTable("products", {
   deliveryOptions: text("delivery_options").array().default([]), // pickup, delivery
   rating: decimal("rating", { precision: 3, scale: 2 }).default("0"),
   reviewCount: integer("review_count").default(0),
+  
+  // Availability settings
+  availabilityType: text("availability_type").notNull().default("always"), // "always", "date_range", "specific_date", "weekdays", "weekends"
+  availableFromDate: date("available_from_date"), // For date_range and specific_date
+  availableToDate: date("available_to_date"), // For date_range only
+  availableWeekdays: text("available_weekdays").array(), // ["monday", "tuesday", etc.] for weekdays option
+  availabilityNotes: text("availability_notes"), // Additional notes about availability
+  
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -384,6 +392,13 @@ export type User = typeof users.$inferSelect;
 
 export type InsertProduct = z.infer<typeof insertProductSchema>;
 export type Product = typeof products.$inferSelect;
+
+// Availability types for better type safety
+export const availabilityTypes = ['always', 'date_range', 'specific_date', 'weekdays', 'weekends'] as const;
+export type AvailabilityType = typeof availabilityTypes[number];
+
+export const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
+export type Weekday = typeof weekdays[number];
 
 export type InsertCourse = z.infer<typeof insertCourseSchema>;
 export type Course = typeof courses.$inferSelect;

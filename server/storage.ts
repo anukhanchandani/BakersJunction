@@ -9,7 +9,7 @@ import {
   type Challenge, type InsertChallenge, type Review, type InsertReview
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, asc, like, and, or, sql, count } from "drizzle-orm";
+import { eq, desc, asc, like, and, or, sql, count, gte, lte } from "drizzle-orm";
 
 export interface IStorage {
   // Users
@@ -25,8 +25,8 @@ export interface IStorage {
 
   // Products
   getProduct(id: string): Promise<Product | undefined>;
-  getProducts(filters?: { category?: string; location?: string; tags?: string[] }): Promise<Product[]>;
-  getProductsPaginated(filters?: { category?: string; location?: string; tags?: string[] }, limit?: number, offset?: number): Promise<{ products: Product[]; total: number }>;
+  getProducts(filters?: { category?: string; location?: string; tags?: string[]; availableDate?: string; availabilityType?: string }): Promise<Product[]>;
+  getProductsPaginated(filters?: { category?: string; location?: string; tags?: string[]; availableDate?: string; availabilityType?: string }, limit?: number, offset?: number): Promise<{ products: Product[]; total: number }>;
   getProductsByBaker(bakerId: string): Promise<Product[]>;
   createProduct(product: InsertProduct): Promise<Product>;
   updateProduct(id: string, updates: Partial<InsertProduct>): Promise<Product>;
@@ -176,21 +176,33 @@ export class DatabaseStorage implements IStorage {
     return product || undefined;
   }
 
-  async getProducts(filters?: { category?: string; location?: string; tags?: string[] }): Promise<Product[]> {
+  async getProducts(filters?: { category?: string; location?: string; tags?: string[]; availableDate?: string; availabilityType?: string }): Promise<Product[]> {
     const conditions = [eq(products.isAvailable, true)];
     
     if (filters?.category) {
       conditions.push(eq(products.category, filters.category));
     }
     
+    // Add availability filtering
+    if (filters?.availableDate || filters?.availabilityType) {
+      const availConditions = this.buildAvailabilityConditions(filters.availableDate, filters.availabilityType);
+      conditions.push(...availConditions);
+    }
+    
     return await db.select().from(products).where(and(...conditions)).orderBy(desc(products.createdAt));
   }
 
-  async getProductsPaginated(filters?: { category?: string; location?: string; tags?: string[] }, limit: number = 8, offset: number = 0): Promise<{ products: Product[]; total: number }> {
+  async getProductsPaginated(filters?: { category?: string; location?: string; tags?: string[]; availableDate?: string; availabilityType?: string }, limit: number = 8, offset: number = 0): Promise<{ products: Product[]; total: number }> {
     const conditions = [eq(products.isAvailable, true)];
     
     if (filters?.category) {
       conditions.push(eq(products.category, filters.category));
+    }
+    
+    // Add availability filtering
+    if (filters?.availableDate || filters?.availabilityType) {
+      const availConditions = this.buildAvailabilityConditions(filters.availableDate, filters.availabilityType);
+      conditions.push(...availConditions);
     }
     
     // Get total count
@@ -224,6 +236,55 @@ export class DatabaseStorage implements IStorage {
 
   async deleteProduct(id: string): Promise<void> {
     await db.delete(products).where(eq(products.id, id));
+  }
+
+  // Helper method for availability filtering
+  private buildAvailabilityConditions(availableDate?: string, availabilityType?: string) {
+    const conditions: any[] = [];
+    
+    if (availabilityType) {
+      conditions.push(eq(products.availabilityType, availabilityType));
+    }
+    
+    if (availableDate) {
+      const targetDate = new Date(availableDate);
+      const dayOfWeek = targetDate.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+      
+      conditions.push(or(
+        // Always available products
+        eq(products.availabilityType, 'always'),
+        
+        // Specific date match
+        and(
+          eq(products.availabilityType, 'specific_date'),
+          eq(products.availableFromDate, availableDate)
+        ),
+        
+        // Date range match
+        and(
+          eq(products.availabilityType, 'date_range'),
+          gte(products.availableToDate, availableDate),
+          lte(products.availableFromDate, availableDate)
+        ),
+        
+        // Weekdays match
+        and(
+          eq(products.availabilityType, 'weekdays'),
+          sql`${products.availableWeekdays} @> ARRAY[${dayOfWeek}]::text[]`
+        ),
+        
+        // Weekend match
+        and(
+          eq(products.availabilityType, 'weekends'),
+          or(
+            eq(sql`${dayOfWeek}`, 'saturday'),
+            eq(sql`${dayOfWeek}`, 'sunday')
+          )
+        )
+      ));
+    }
+    
+    return conditions;
   }
 
   // Courses
