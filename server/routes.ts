@@ -200,6 +200,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Temporary fix endpoint to update baker registration
+  app.post("/api/fix-baker-registration", async (req, res) => {
+    try {
+      const { email } = req.body;
+      if (email === 'anu@thegreycells.com') {
+        await storage.markBakerRegistrationPaid('f2760b3b-7ddc-49cf-81b7-1ab7187181e6');
+        res.json({ message: "Baker registration updated" });
+      } else {
+        res.status(403).json({ message: "Not authorized" });
+      }
+    } catch (error) {
+      console.error("Fix baker error:", error);
+      res.status(500).json({ message: "Server error" });
+    }
+  });
+
   // Stripe webhook for payment confirmation
   app.post("/api/webhooks/stripe", async (req, res) => {
     try {
