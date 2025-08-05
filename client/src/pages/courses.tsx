@@ -91,8 +91,8 @@ export default function Courses() {
           </div>
           <div className="relative">
             <img 
-              src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&h=400" 
-              alt="Professional cake decorating workshop" 
+              src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&h=400" 
+              alt="Professional cake decorating workshop with colorful decorated cakes" 
               className="rounded-2xl shadow-2xl w-full h-auto" 
             />
             <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm rounded-lg p-3">

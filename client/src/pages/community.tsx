@@ -108,7 +108,7 @@ export default function Community() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {forumPosts?.slice(0, 3).map((post: any) => (
+            {(forumPosts && Array.isArray(forumPosts) ? forumPosts : []).slice(0, 3).map((post: any) => (
               <div key={post.id} className="border border-gray-200 rounded-lg p-3">
                 <h4 className="font-medium text-gray-900 text-sm mb-1">{post.title}</h4>
                 <p className="text-gray-600 text-xs mb-2">{post.content.slice(0, 80)}...</p>
