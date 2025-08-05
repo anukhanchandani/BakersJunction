@@ -8,6 +8,8 @@ import ProductCard from "@/components/product-card";
 import CourseCard from "@/components/course-card";
 import RecipeCard from "@/components/recipe-card";
 
+import Screenshot_2025_08_05_at_4_41_48_PM from "@assets/Screenshot 2025-08-05 at 4.41.48 PM.png";
+
 export default function Home() {
   const { data: featuredProducts } = useQuery({
     queryKey: ["/api/products", "featured"],
@@ -95,7 +97,7 @@ export default function Home() {
 
             <div className="relative">
               <img 
-                src="https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600" 
+                src={Screenshot_2025_08_05_at_4_41_48_PM} 
                 alt="Baking workshop with instructor teaching students" 
                 className="rounded-2xl shadow-2xl w-full h-auto" 
               />
@@ -105,7 +107,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       {/* Core Features Overview */}
       <section className="py-16 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -173,7 +174,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       {/* Featured Products */}
       {featuredProducts && featuredProducts.length > 0 && (
         <section className="py-16">
@@ -198,7 +198,6 @@ export default function Home() {
           </div>
         </section>
       )}
-
       {/* Featured Courses */}
       {featuredCourses && featuredCourses.length > 0 && (
         <section className="py-16 bg-gray-50">
@@ -224,7 +223,6 @@ export default function Home() {
           </div>
         </section>
       )}
-
       {/* Featured Recipes */}
       {featuredRecipes && featuredRecipes.length > 0 && (
         <section className="py-16">
@@ -250,7 +248,6 @@ export default function Home() {
           </div>
         </section>
       )}
-
       {/* Business Builder Preview */}
       <section className="py-16 bg-gradient-to-br from-whatsapp/5 to-cream">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
