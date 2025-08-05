@@ -25,6 +25,7 @@ export interface IStorage {
 
   // Products
   getProduct(id: string): Promise<Product | undefined>;
+  getProductsByBaker(bakerId: string): Promise<Product[]>;
   getProducts(filters?: { category?: string; location?: string; tags?: string[]; availableDate?: string; availabilityType?: string }): Promise<Product[]>;
   getProductsPaginated(filters?: { category?: string; location?: string; tags?: string[]; availableDate?: string; availabilityType?: string }, limit?: number, offset?: number): Promise<{ products: Product[]; total: number }>;
   getProductsByBaker(bakerId: string): Promise<Product[]>;
@@ -192,6 +193,10 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(products).where(and(...conditions)).orderBy(desc(products.createdAt));
   }
 
+  async getProductsByBaker(bakerId: string): Promise<Product[]> {
+    return await db.select().from(products).where(eq(products.bakerId, bakerId)).orderBy(desc(products.createdAt));
+  }
+
   async getProductsPaginated(filters?: { category?: string; location?: string; tags?: string[]; availableDate?: string; availabilityType?: string }, limit: number = 8, offset: number = 0): Promise<{ products: Product[]; total: number }> {
     const conditions = [eq(products.isAvailable, true)];
     
@@ -205,19 +210,59 @@ export class DatabaseStorage implements IStorage {
       conditions.push(...availConditions);
     }
     
-    // Get total count
-    const [totalResult] = await db.select({ count: count() }).from(products).where(and(...conditions));
-    const total = totalResult.count;
-    
-    // Get paginated products
-    const paginatedProducts = await db.select()
-      .from(products)
-      .where(and(...conditions))
-      .orderBy(desc(products.createdAt))
-      .limit(limit)
-      .offset(offset);
-    
-    return { products: paginatedProducts, total };
+    // Handle location filtering by joining with users table
+    if (filters?.location) {
+      // Get total count with location filter
+      const [totalResult] = await db.select({ count: count() })
+        .from(products)
+        .leftJoin(users, eq(products.bakerId, users.id))
+        .where(and(...conditions, like(users.location, `%${filters.location}%`)));
+      const total = totalResult.count;
+      
+      // Get paginated products with location filter
+      const paginatedProducts = await db.select({
+        id: products.id,
+        bakerId: products.bakerId,
+        name: products.name,
+        description: products.description,
+        price: products.price,
+        category: products.category,
+        tags: products.tags,
+        images: products.images,
+        isAvailable: products.isAvailable,
+        deliveryOptions: products.deliveryOptions,
+        rating: products.rating,
+        reviewCount: products.reviewCount,
+        availabilityType: products.availabilityType,
+        availableFromDate: products.availableFromDate,
+        availableToDate: products.availableToDate,
+        availableWeekdays: products.availableWeekdays,
+        availabilityNotes: products.availabilityNotes,
+        createdAt: products.createdAt
+      })
+        .from(products)
+        .leftJoin(users, eq(products.bakerId, users.id))
+        .where(and(...conditions, like(users.location, `%${filters.location}%`)))
+        .orderBy(desc(products.createdAt))
+        .limit(limit)
+        .offset(offset);
+      
+      return { products: paginatedProducts, total };
+    } else {
+      // Get total count without location filter
+      const [totalResult] = await db.select({ count: count() }).from(products).where(and(...conditions));
+      const total = totalResult.count;
+      
+      // Get paginated products without location filter
+      const paginatedProducts = await db.select()
+        .from(products)
+        .where(and(...conditions))
+        .orderBy(desc(products.createdAt))
+        .limit(limit)
+        .offset(offset);
+      
+      return { products: paginatedProducts, total };
+    }
   }
 
   async getProductsByBaker(bakerId: string): Promise<Product[]> {

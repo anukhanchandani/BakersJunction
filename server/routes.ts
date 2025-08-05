@@ -720,6 +720,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Baker dashboard endpoints
+  app.get("/api/baker/products", requireAuth, requireRole("baker"), async (req, res) => {
+    try {
+      const bakerId = (req as AuthenticatedRequest).session.userId;
+      const products = await storage.getProductsByBaker(bakerId);
+      res.json(products);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching baker products: " + error.message });
+    }
+  });
+
+  app.post("/api/baker/products", requireAuth, requireRole("baker"), async (req, res) => {
+    try {
+      const bakerId = (req as AuthenticatedRequest).session.userId;
+      const productData = insertProductSchema.parse({
+        ...req.body,
+        bakerId,
+        id: undefined // Let the database generate the ID
+      });
+      
+      const product = await storage.createProduct(productData);
+      res.json(product);
+    } catch (error: any) {
+      if (error.name === 'ZodError') {
+        res.status(400).json({ message: "Invalid product data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Error creating product: " + error.message });
+      }
+    }
+  });
+
+  app.delete("/api/baker/products/:id", requireAuth, requireRole("baker"), async (req, res) => {
+    try {
+      const bakerId = (req as AuthenticatedRequest).session.userId;
+      const productId = req.params.id;
+      
+      // Verify the product belongs to this baker
+      const product = await storage.getProduct(productId);
+      if (!product) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+      if (product.bakerId !== bakerId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+      
+      await storage.deleteProduct(productId);
+      res.json({ message: "Product deleted successfully" });
+    } catch (error: any) {
+      res.status(500).json({ message: "Error deleting product: " + error.message });
+    }
+  });
+
   // Workshops API
   app.get("/api/workshops", async (req, res) => {
     try {

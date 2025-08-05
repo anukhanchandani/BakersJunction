@@ -13,7 +13,7 @@ export default function Marketplace() {
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [allProducts, setAllProducts] = useState<any[]>([]);
-  const [availabilityFilters, setAvailabilityFilters] = useState<{ availableDate?: string; availabilityType?: string }>({});
+  const [availabilityFilters, setAvailabilityFilters] = useState<{ availableDate?: string; availabilityType?: string; location?: string }>({});
   const [showAvailabilityFilter, setShowAvailabilityFilter] = useState(false);
 
   const { data: productData, isLoading, error, isFetched } = useQuery({
@@ -29,6 +29,9 @@ export default function Marketplace() {
       }
       if (availabilityFilters.availabilityType) {
         params.append("availabilityType", availabilityFilters.availabilityType);
+      }
+      if (availabilityFilters.location) {
+        params.append("location", availabilityFilters.location);
       }
       params.append("page", currentPage.toString());
       params.append("limit", "8");
@@ -91,7 +94,7 @@ export default function Marketplace() {
     setCurrentPage(prev => prev + 1);
   };
 
-  const handleAvailabilityFilterChange = (filters: { availableDate?: string; availabilityType?: string }) => {
+  const handleAvailabilityFilterChange = (filters: { availableDate?: string; availabilityType?: string; location?: string }) => {
     setAvailabilityFilters(filters);
     setCurrentPage(1); // Reset to first page when applying filters
     setAllProducts([]); // Clear existing products
@@ -156,8 +159,8 @@ export default function Marketplace() {
                 data-testid="availability-filter-toggle"
               >
                 <Clock className="w-4 h-4 mr-2" />
-                Availability Filter
-                {(availabilityFilters.availableDate || availabilityFilters.availabilityType) && (
+                Availability
+                {(availabilityFilters.availableDate || availabilityFilters.availabilityType || availabilityFilters.location) && (
                   <Badge variant="secondary" className="ml-2 px-1 py-0 text-xs">
                     Active
                   </Badge>

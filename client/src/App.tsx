@@ -19,6 +19,7 @@ import Login from "@/pages/auth/login";
 import Register from "@/pages/auth/register";
 import BakerPayment from "@/pages/auth/baker-payment";
 import BakerDashboard from "@/pages/baker/dashboard";
+import BakerProducts from "@/pages/baker/products";
 import Navbar from "@/components/navbar";
 import Footer from "@/components/footer";
 import WhatsAppButton from "@/components/whatsapp-button";
@@ -53,6 +54,7 @@ function Router() {
           <Route path="/auth/register" component={Register} />
           <Route path="/auth/baker-payment" component={BakerPayment} />
           <Route path="/baker/dashboard" component={BakerDashboard} />
+          <Route path="/baker/products" component={BakerProducts} />
           <Route component={NotFound} />
         </Switch>
       </main>
