@@ -21,6 +21,7 @@ interface ProductCardProps {
       businessName?: string;
       location?: string;
       avatar?: string;
+      phone?: string;
     };
     isAvailable: boolean;
   };
@@ -28,9 +29,33 @@ interface ProductCardProps {
 
 export default function ProductCard({ product }: ProductCardProps) {
   const handleWhatsAppOrder = () => {
-    // In a real implementation, this would open WhatsApp with pre-filled message
-    const message = `Hi! I'm interested in ordering ${product.name} from ${product.baker.businessName || product.baker.fullName}. Please share more details.`;
-    alert(`WhatsApp integration: ${message}`);
+    if (!product.baker.phone) {
+      alert('Baker phone number not available. Please contact support.');
+      return;
+    }
+
+    // Format phone number for WhatsApp (remove spaces, dashes, and ensure it starts with country code)
+    let phoneNumber = product.baker.phone.replace(/\s+/g, '').replace(/-/g, '');
+    
+    // If number doesn't start with +91, add it for Indian numbers
+    if (!phoneNumber.startsWith('+91') && !phoneNumber.startsWith('91')) {
+      phoneNumber = '+91' + phoneNumber;
+    } else if (phoneNumber.startsWith('91') && !phoneNumber.startsWith('+91')) {
+      phoneNumber = '+' + phoneNumber;
+    }
+
+    const message = `Hi! I'm interested in ordering *${product.name}* from ${product.baker.businessName || product.baker.fullName}. 
+
+Product: ${product.name}
+Price: ₹${product.price}
+
+Please share more details about availability, delivery options, and any customization options. Thank you!`;
+
+    const encodedMessage = encodeURIComponent(message);
+    const whatsappUrl = `https://wa.me/${phoneNumber.replace('+', '')}?text=${encodedMessage}`;
+    
+    // Open WhatsApp in a new tab
+    window.open(whatsappUrl, '_blank');
   };
 
   const getCategoryColor = (category: string) => {

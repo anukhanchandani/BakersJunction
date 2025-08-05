@@ -414,11 +414,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const products = await storage.getProducts(filters);
       
-      // Enrich with baker info
+      // Enrich with baker info (excluding sensitive data)
       const enrichedProducts = await Promise.all(
         products.map(async (product) => {
           const baker = await storage.getUser(product.bakerId);
-          return { ...product, baker };
+          if (baker) {
+            const { password, ...safeUser } = baker;
+            return { ...product, baker: safeUser };
+          }
+          return product;
         })
       );
       
@@ -438,7 +442,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const baker = await storage.getUser(product.bakerId);
       const reviews = await storage.getReviewsForEntity("product", product.id);
       
-      res.json({ ...product, baker, reviews });
+      if (baker) {
+        const { password, ...safeUser } = baker;
+        res.json({ ...product, baker: safeUser, reviews });
+      } else {
+        res.json({ ...product, reviews });
+      }
     } catch (error: any) {
       res.status(500).json({ message: "Error fetching product: " + error.message });
     }
