@@ -181,6 +181,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/auth/me", async (req, res) => {
     try {
       const userId = req.session?.userId;
+      console.log("Auth check - Session ID:", req.sessionID, "User ID:", userId);
       
       if (!userId) {
         return res.status(401).json({ message: "Not authenticated" });
@@ -191,6 +192,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "User not found" });
       }
       const { password: _, ...userWithoutPassword } = user;
+      console.log("Auth check - Returning user:", userWithoutPassword.email, userWithoutPassword.role, userWithoutPassword.registrationPaid);
       res.json(userWithoutPassword);
     } catch (error) {
       console.error("Auth check error:", error);
