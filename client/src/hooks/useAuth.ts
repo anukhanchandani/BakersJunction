@@ -8,17 +8,24 @@ export function useAuth() {
       try {
         const res = await fetch("/api/auth/me", {
           credentials: "include",
+          headers: {
+            'Content-Type': 'application/json',
+          },
         });
         
         if (res.status === 401) {
+          console.log("Auth check: User not authenticated (401)");
           return null; // Not authenticated
         }
         
         if (!res.ok) {
+          console.error(`Auth check failed: ${res.status} ${res.statusText}`);
           throw new Error(`${res.status}: ${res.statusText}`);
         }
         
-        return await res.json();
+        const userData = await res.json();
+        console.log("Auth check successful:", userData.email);
+        return userData;
       } catch (error) {
         console.error("Auth check failed:", error);
         return null;
