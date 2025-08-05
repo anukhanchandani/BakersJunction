@@ -19,6 +19,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import AvailabilityManager from "@/components/availability-manager";
 import WhatsAppButton from "@/components/whatsapp-button";
+import { ObjectUploader } from "@/components/ObjectUploader";
+import type { UploadResult } from "@uppy/core";
 
 const productFormSchema = insertProductSchema.extend({
   images: insertProductSchema.shape.images.optional()
@@ -118,7 +120,7 @@ export default function BakerProducts() {
       const uploadedFiles = result.successful;
       const newImageUrls: string[] = [];
       
-      for (const file of uploadedFiles) {
+      for (const file of uploadedFiles || []) {
         if (file.uploadURL) {
           // Set ACL policy for uploaded image
           const response = await fetch("/api/product-images", {
@@ -236,9 +238,7 @@ export default function BakerProducts() {
                 </div>
                 
                 <div className="flex justify-center pt-4">
-                  <WhatsAppButton 
-                    message="Hi! I need help uploading my bakery products to The Bakers Junction. Here are my product details: [Please provide the details mentioned above]"
-                  />
+                  <WhatsAppButton />
                 </div>
               </div>
             </DialogContent>

@@ -97,12 +97,20 @@ export default function Navbar() {
                   <DropdownMenuSeparator />
                   <DropdownMenuGroup>
                     {user.role === "baker" && user.registrationPaid && (
-                      <DropdownMenuItem asChild>
-                        <Link href="/baker/dashboard" data-testid="link-baker-dashboard">
-                          <LayoutDashboard className="mr-2 h-4 w-4" />
-                          Baker Dashboard
-                        </Link>
-                      </DropdownMenuItem>
+                      <>
+                        <DropdownMenuItem asChild>
+                          <Link href="/baker/dashboard" data-testid="link-baker-dashboard">
+                            <LayoutDashboard className="mr-2 h-4 w-4" />
+                            Baker Dashboard
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link href="/baker/products" data-testid="link-baker-products">
+                            <ShoppingBag className="mr-2 h-4 w-4" />
+                            My Products
+                          </Link>
+                        </DropdownMenuItem>
+                      </>
                     )}
                     {user.role === "admin" && (
                       <DropdownMenuItem asChild>
