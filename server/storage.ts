@@ -153,16 +153,20 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUsers(filters?: { role?: string; isVerified?: boolean }): Promise<User[]> {
-    let query = db.select().from(users);
+    const conditions = [];
     
     if (filters?.role) {
-      query = query.where(eq(users.role, filters.role));
+      conditions.push(eq(users.role, filters.role));
     }
     if (filters?.isVerified !== undefined) {
-      query = query.where(eq(users.isVerified, filters.isVerified));
+      conditions.push(eq(users.isVerified, filters.isVerified));
     }
     
-    return await query.orderBy(desc(users.createdAt));
+    if (conditions.length > 0) {
+      return await db.select().from(users).where(and(...conditions)).orderBy(desc(users.createdAt));
+    }
+    
+    return await db.select().from(users).orderBy(desc(users.createdAt));
   }
 
   // Products
@@ -172,13 +176,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getProducts(filters?: { category?: string; location?: string; tags?: string[] }): Promise<Product[]> {
-    let query = db.select().from(products).where(eq(products.isAvailable, true));
+    const conditions = [eq(products.isAvailable, true)];
     
     if (filters?.category) {
-      query = query.where(eq(products.category, filters.category));
+      conditions.push(eq(products.category, filters.category));
     }
     
-    return await query.orderBy(desc(products.createdAt));
+    return await db.select().from(products).where(and(...conditions)).orderBy(desc(products.createdAt));
   }
 
   async getProductsByBaker(bakerId: string): Promise<Product[]> {
@@ -206,19 +210,23 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getCourses(filters?: { level?: string; category?: string; isApproved?: boolean }): Promise<Course[]> {
-    let query = db.select().from(courses);
+    const conditions = [];
     
     if (filters?.isApproved !== undefined) {
-      query = query.where(eq(courses.isApproved, filters.isApproved));
+      conditions.push(eq(courses.isApproved, filters.isApproved));
     }
     if (filters?.level) {
-      query = query.where(eq(courses.level, filters.level));
+      conditions.push(eq(courses.level, filters.level));
     }
     if (filters?.category) {
-      query = query.where(eq(courses.category, filters.category));
+      conditions.push(eq(courses.category, filters.category));
     }
     
-    return await query.orderBy(desc(courses.createdAt));
+    if (conditions.length > 0) {
+      return await db.select().from(courses).where(and(...conditions)).orderBy(desc(courses.createdAt));
+    }
+    
+    return await db.select().from(courses).orderBy(desc(courses.createdAt));
   }
 
   async getCoursesByInstructor(instructorId: string): Promise<Course[]> {
@@ -256,19 +264,23 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getRecipes(filters?: { category?: string; difficulty?: string; isApproved?: boolean }): Promise<Recipe[]> {
-    let query = db.select().from(recipes);
+    const conditions = [];
     
     if (filters?.isApproved !== undefined) {
-      query = query.where(eq(recipes.isApproved, filters.isApproved));
+      conditions.push(eq(recipes.isApproved, filters.isApproved));
     }
     if (filters?.difficulty) {
-      query = query.where(eq(recipes.difficulty, filters.difficulty));
+      conditions.push(eq(recipes.difficulty, filters.difficulty));
     }
     if (filters?.category) {
-      query = query.where(eq(recipes.category, filters.category));
+      conditions.push(eq(recipes.category, filters.category));
     }
     
-    return await query.orderBy(desc(recipes.createdAt));
+    if (conditions.length > 0) {
+      return await db.select().from(recipes).where(and(...conditions)).orderBy(desc(recipes.createdAt));
+    }
+    
+    return await db.select().from(recipes).orderBy(desc(recipes.createdAt));
   }
 
   async getFeaturedRecipes(): Promise<Recipe[]> {
@@ -384,16 +396,20 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getWorkshops(filters?: { upcoming?: boolean; isApproved?: boolean }): Promise<Workshop[]> {
-    let query = db.select().from(workshops);
+    const conditions = [];
     
     if (filters?.isApproved !== undefined) {
-      query = query.where(eq(workshops.isApproved, filters.isApproved));
+      conditions.push(eq(workshops.isApproved, filters.isApproved));
     }
     if (filters?.upcoming) {
-      query = query.where(sql`${workshops.workshopDate} > NOW()`);
+      conditions.push(sql`${workshops.workshopDate} > NOW()`);
     }
     
-    return await query.orderBy(asc(workshops.workshopDate));
+    if (conditions.length > 0) {
+      return await db.select().from(workshops).where(and(...conditions)).orderBy(asc(workshops.workshopDate));
+    }
+    
+    return await db.select().from(workshops).orderBy(asc(workshops.workshopDate));
   }
 
   async createWorkshop(workshop: InsertWorkshop): Promise<Workshop> {
@@ -457,13 +473,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getForumPosts(category?: string): Promise<ForumPost[]> {
-    let query = db.select().from(forumPosts);
-    
     if (category) {
-      query = query.where(eq(forumPosts.category, category));
+      return await db.select().from(forumPosts).where(eq(forumPosts.category, category)).orderBy(desc(forumPosts.isSticky), desc(forumPosts.createdAt));
     }
     
-    return await query.orderBy(desc(forumPosts.isSticky), desc(forumPosts.createdAt));
+    return await db.select().from(forumPosts).orderBy(desc(forumPosts.isSticky), desc(forumPosts.createdAt));
   }
 
   async createForumPost(post: InsertForumPost): Promise<ForumPost> {

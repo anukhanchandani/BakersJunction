@@ -11,7 +11,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
 }
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2024-11-20.acacia",
+  apiVersion: "2025-07-30.basil",
 });
 import { insertProductSchema, insertCourseSchema, insertRecipeSchema, insertOrderSchema, insertEnrollmentSchema, insertWorkshopSchema, insertWorkshopBookingSchema, insertForumPostSchema, insertForumReplySchema, insertReviewSchema } from "@shared/schema";
 import { z } from "zod";
@@ -319,7 +319,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/forum/posts/:postId/replies", async (req, res) => {
     try {
-      const replies = await storage.getForumRepliesByPost(req.params.postId);
+      const replies = await storage.getForumReplies(req.params.postId);
       res.json(replies);
     } catch (error: any) {
       res.status(500).json({ message: "Error fetching replies: " + error.message });

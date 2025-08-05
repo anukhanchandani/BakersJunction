@@ -67,7 +67,7 @@ export default function AdminDashboard() {
   const statCards = [
     {
       title: "Active Users",
-      value: dashboardStats?.activeUsers || 0,
+      value: (dashboardStats as any)?.activeUsers || 0,
       icon: Users,
       color: "text-blue-600",
       bgColor: "bg-blue-50",
@@ -75,7 +75,7 @@ export default function AdminDashboard() {
     },
     {
       title: "Total Courses",
-      value: dashboardStats?.totalCourses || 0,
+      value: (dashboardStats as any)?.totalCourses || 0,
       icon: BookOpen,
       color: "text-green-600",
       bgColor: "bg-green-50",
@@ -83,7 +83,7 @@ export default function AdminDashboard() {
     },
     {
       title: "Total Orders",
-      value: dashboardStats?.totalOrders || 0,
+      value: (dashboardStats as any)?.totalOrders || 0,
       icon: ShoppingCart,
       color: "text-orange-600",
       bgColor: "bg-orange-50",
@@ -91,7 +91,7 @@ export default function AdminDashboard() {
     },
     {
       title: "Total Revenue",
-      value: `₹${Math.round(dashboardStats?.totalRevenue || 0).toLocaleString()}`,
+      value: `₹${Math.round((dashboardStats as any)?.totalRevenue || 0).toLocaleString()}`,
       icon: DollarSign,
       color: "text-purple-600",
       bgColor: "bg-purple-50",
@@ -144,7 +144,7 @@ export default function AdminDashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {pendingCourses?.slice(0, 3).map((course: any) => (
+              {(pendingCourses as any)?.slice(0, 3).map((course: any) => (
                 <div key={course.id} className="flex items-center justify-between p-3 bg-yellow-50 rounded-lg border border-yellow-200">
                   <div>
                     <div className="font-medium text-gray-900 text-sm">{course.title}</div>
@@ -201,8 +201,8 @@ export default function AdminDashboard() {
                     <div className="text-xs text-gray-600">12% commission rate</div>
                   </div>
                   <div className="text-right">
-                    <div className="font-semibold text-gray-900">₹{Math.round(commissionStats.enrollments?.commissionEarned || 0).toLocaleString()}</div>
-                    <div className="text-xs text-gray-600">{commissionStats.enrollments?.totalEnrollments} enrollments</div>
+                    <div className="font-semibold text-gray-900">₹{Math.round((commissionStats as any)?.courseCommissions || 0).toLocaleString()}</div>
+                    <div className="text-xs text-gray-600">Course Enrollments</div>
                   </div>
                 </div>
 
@@ -212,8 +212,8 @@ export default function AdminDashboard() {
                     <div className="text-xs text-gray-600">8% commission rate</div>
                   </div>
                   <div className="text-right">
-                    <div className="font-semibold text-gray-900">₹{Math.round(commissionStats.orders?.commissionEarned || 0).toLocaleString()}</div>
-                    <div className="text-xs text-gray-600">{commissionStats.orders?.totalOrders} orders</div>
+                    <div className="font-semibold text-gray-900">₹{Math.round((commissionStats as any)?.orderCommissions || 0).toLocaleString()}</div>
+                    <div className="text-xs text-gray-600">Baker Orders</div>
                   </div>
                 </div>
 
@@ -223,15 +223,15 @@ export default function AdminDashboard() {
                     <div className="text-xs text-gray-600">18% commission rate</div>
                   </div>
                   <div className="text-right">
-                    <div className="font-semibold text-gray-900">₹{Math.round(commissionStats.workshops?.commissionEarned || 0).toLocaleString()}</div>
-                    <div className="text-xs text-gray-600">{commissionStats.workshops?.totalBookings} bookings</div>
+                    <div className="font-semibold text-gray-900">₹{Math.round((commissionStats as any)?.workshopCommissions || 0).toLocaleString()}</div>
+                    <div className="text-xs text-gray-600">Workshop Bookings</div>
                   </div>
                 </div>
 
                 <div className="pt-3 border-t border-gray-200">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-gray-900">Total Commission</span>
-                    <span className="font-bold text-lg text-whatsapp">₹{Math.round(commissionStats.total?.commission || 0).toLocaleString()}</span>
+                    <span className="font-bold text-lg text-whatsapp">₹{Math.round((commissionStats as any)?.totalCommissionEarned || 0).toLocaleString()}</span>
                   </div>
                 </div>
               </div>

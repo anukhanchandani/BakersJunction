@@ -88,7 +88,7 @@ export default function BakerDashboard() {
   };
 
   const handleUploadComplete = async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>, productId: string) => {
-    if (result.successful.length > 0) {
+    if (result.successful && result.successful.length > 0) {
       const uploadURL = result.successful[0].uploadURL;
       try {
         await apiRequest("PUT", `/api/products/${productId}/images`, {
@@ -399,7 +399,7 @@ export default function BakerDashboard() {
                         </div>
                         
                         <div className="mt-2 flex flex-wrap gap-1">
-                          {product.tags.slice(0, 3).map((tag, index) => (
+                          {product.tags?.slice(0, 3).map((tag, index) => (
                             <span key={index} className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">
                               {tag}
                             </span>
