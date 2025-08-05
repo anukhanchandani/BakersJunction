@@ -46,14 +46,14 @@ export default function Navbar() {
   return (
     <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-20">
+        <div className="flex justify-between items-center h-28">
           {/* Logo */}
           <Link href="/">
             <div className="flex items-center cursor-pointer" data-testid="link-logo">
               <img 
                 src={logoImage} 
                 alt="The Bakers Junction Logo" 
-                className="w-16 h-16 rounded-full object-cover shadow-sm"
+                className="w-24 h-24 rounded-full object-cover shadow-md hover:shadow-lg transition-shadow"
               />
             </div>
           </Link>
