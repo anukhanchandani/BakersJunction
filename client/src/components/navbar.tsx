@@ -99,10 +99,10 @@ export default function Navbar() {
                   </div>
                   <DropdownMenuSeparator />
                   <DropdownMenuGroup>
-                    {/* Debug info - remove in production */}
-                    {process.env.NODE_ENV === 'development' && user && (
-                      <div className="px-2 py-1 text-xs text-gray-500">
-                        Role: {user.role}, Paid: {user.registrationPaid?.toString()}
+                    {/* Debug info - show in all environments temporarily */}
+                    {user && (
+                      <div className="px-2 py-1 text-xs text-gray-500 border-b">
+                        Debug: Role={user.role}, Paid={user.registrationPaid?.toString()}
                       </div>
                     )}
                     {user.role === "baker" && user.registrationPaid && (
