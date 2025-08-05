@@ -1,117 +1,197 @@
+import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Menu, X } from "lucide-react";
-import { useState } from "react";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { ChefHat, Menu, User, LogOut, LayoutDashboard, ShoppingBag } from "lucide-react";
 
 export default function Navbar() {
-  const [location] = useLocation();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [location, setLocation] = useLocation();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { user, isAuthenticated } = useAuth();
+  const { toast } = useToast();
 
-  const isActive = (path: string) => location === path;
+  const handleLogout = async () => {
+    try {
+      await apiRequest("POST", "/api/auth/logout");
+      toast({
+        title: "Logged out",
+        description: "You have been logged out successfully",
+      });
+      setLocation("/");
+      window.location.reload(); // Force reload to clear auth state
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
 
   const navItems = [
+    { path: "/", label: "Home" },
     { path: "/marketplace", label: "Marketplace" },
-    { path: "/courses", label: "Learn Baking" },
+    { path: "/courses", label: "Courses" },
     { path: "/recipes", label: "Recipes" },
     { path: "/community", label: "Community" },
-    { path: "/business", label: "Start Business" },
+    { path: "/business", label: "Business" },
   ];
 
   return (
-    <nav className="bg-white shadow-sm border-b border-gray-100 sticky top-0 z-50">
+    <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <Link href="/" className="flex items-center space-x-3" data-testid="link-home">
-            <div className="bg-whatsapp rounded-lg p-2">
-              <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
-              </svg>
+          <Link href="/">
+            <div className="flex items-center space-x-2 cursor-pointer" data-testid="link-logo">
+              <div className="w-8 h-8 bg-whatsapp rounded-full flex items-center justify-center">
+                <ChefHat className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-xl font-bold text-gray-900">The Bakers Junction</span>
             </div>
-            <span className="text-xl font-bold text-gray-900">The Bakers Junction</span>
           </Link>
-          
+
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-8">
             {navItems.map((item) => (
-              <Link 
-                key={item.path}
-                href={item.path}
-                className={`transition-colors ${
-                  isActive(item.path) 
-                    ? "text-whatsapp font-medium" 
-                    : "text-gray-700 hover:text-whatsapp"
-                }`}
-                data-testid={`link-${item.path.substring(1)}`}
-              >
-                {item.label}
+              <Link key={item.path} href={item.path}>
+                <Button
+                  variant="ghost"
+                  className={`text-gray-600 hover:text-whatsapp ${
+                    location === item.path ? "text-whatsapp font-medium" : ""
+                  }`}
+                  data-testid={`nav-${item.label.toLowerCase()}`}
+                >
+                  {item.label}
+                </Button>
               </Link>
             ))}
           </div>
 
-          {/* Desktop CTA */}
-          <div className="hidden md:flex items-center space-x-3">
-            <Link href="/admin" data-testid="link-admin">
-              <Button variant="outline" size="sm">
-                Admin
-              </Button>
-            </Link>
-            <Button className="bg-whatsapp hover:bg-whatsapp-dark text-white" data-testid="button-chat">
-              <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893A11.821 11.821 0 0020.89 3.297"/>
-              </svg>
-              Chat with TBJ
-            </Button>
-          </div>
-
-          {/* Mobile menu button */}
-          <div className="md:hidden">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              data-testid="button-mobile-menu"
-            >
-              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </Button>
-          </div>
-        </div>
-
-        {/* Mobile Navigation */}
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t border-gray-200 py-4">
-            <div className="flex flex-col space-y-3">
-              {navItems.map((item) => (
-                <Link
-                  key={item.path}
-                  href={item.path}
-                  className={`px-4 py-2 text-sm transition-colors ${
-                    isActive(item.path)
-                      ? "text-whatsapp font-medium bg-green-50"
-                      : "text-gray-700 hover:text-whatsapp hover:bg-gray-50"
-                  }`}
-                  onClick={() => setMobileMenuOpen(false)}
-                  data-testid={`mobile-link-${item.path.substring(1)}`}
-                >
-                  {item.label}
-                </Link>
-              ))}
-              <div className="px-4 pt-2 space-y-2">
-                <Link href="/admin" onClick={() => setMobileMenuOpen(false)} data-testid="mobile-link-admin">
-                  <Button variant="outline" size="sm" className="w-full">
-                    Admin
+          {/* Auth Section */}
+          <div className="flex items-center space-x-4">
+            {isAuthenticated && user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-8 w-8 rounded-full" data-testid="button-user-menu">
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={user.avatar || ""} alt={user.fullName} />
+                      <AvatarFallback>{user.fullName.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end" forceMount>
+                  <div className="flex items-center justify-start gap-2 p-2">
+                    <div className="flex flex-col space-y-1 leading-none">
+                      <p className="font-medium">{user.fullName}</p>
+                      <p className="w-[200px] truncate text-sm text-muted-foreground">
+                        {user.email}
+                      </p>
+                    </div>
+                  </div>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup>
+                    {user.role === "baker" && user.registrationPaid && (
+                      <DropdownMenuItem asChild>
+                        <Link href="/baker/dashboard" data-testid="link-baker-dashboard">
+                          <LayoutDashboard className="mr-2 h-4 w-4" />
+                          Baker Dashboard
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
+                    {user.role === "admin" && (
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin" data-testid="link-admin-dashboard">
+                          <LayoutDashboard className="mr-2 h-4 w-4" />
+                          Admin Dashboard
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout} data-testid="button-logout">
+                    <LogOut className="mr-2 h-4 w-4" />
+                    Log out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <div className="flex items-center space-x-2">
+                <Link href="/auth/login">
+                  <Button variant="ghost" data-testid="button-login">
+                    Sign In
                   </Button>
                 </Link>
-                <Button className="w-full bg-whatsapp hover:bg-whatsapp-dark text-white" data-testid="mobile-button-chat">
-                  <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893A11.821 11.821 0 0020.89 3.297"/>
-                  </svg>
-                  Chat with TBJ
-                </Button>
+                <Link href="/auth/register">
+                  <Button className="bg-whatsapp text-white hover:bg-whatsapp-dark" data-testid="button-register">
+                    Join TBJ
+                  </Button>
+                </Link>
               </div>
-            </div>
+            )}
+
+            {/* Mobile Menu */}
+            <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+              <SheetTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="md:hidden"
+                  data-testid="button-mobile-menu"
+                >
+                  <Menu className="h-5 w-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-[300px] sm:w-[400px]">
+                <div className="flex flex-col space-y-4 mt-8">
+                  {navItems.map((item) => (
+                    <Link key={item.path} href={item.path}>
+                      <Button
+                        variant="ghost"
+                        className={`w-full justify-start text-left ${
+                          location === item.path ? "text-whatsapp bg-whatsapp/10" : ""
+                        }`}
+                        onClick={() => setIsMenuOpen(false)}
+                        data-testid={`mobile-nav-${item.label.toLowerCase()}`}
+                      >
+                        {item.label}
+                      </Button>
+                    </Link>
+                  ))}
+                  
+                  {!isAuthenticated && (
+                    <div className="pt-4 border-t">
+                      <Link href="/auth/login">
+                        <Button 
+                          variant="outline" 
+                          className="w-full mb-2"
+                          onClick={() => setIsMenuOpen(false)}
+                          data-testid="mobile-button-login"
+                        >
+                          Sign In
+                        </Button>
+                      </Link>
+                      <Link href="/auth/register">
+                        <Button 
+                          className="w-full bg-whatsapp text-white hover:bg-whatsapp-dark"
+                          onClick={() => setIsMenuOpen(false)}
+                          data-testid="mobile-button-register"
+                        >
+                          Join TBJ
+                        </Button>
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              </SheetContent>
+            </Sheet>
           </div>
-        )}
+        </div>
       </div>
     </nav>
   );

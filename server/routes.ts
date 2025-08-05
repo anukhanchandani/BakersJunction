@@ -1,11 +1,350 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import Stripe from "stripe";
 import { storage } from "./storage";
+import { requireAuth, requireRole, requireBakerRegistration, hashPassword, comparePassword, type AuthenticatedRequest } from "./auth";
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import session from "express-session";
+import MemoryStore from "memorystore";
+
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
+}
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+  apiVersion: "2024-11-20.acacia",
+});
 import { insertProductSchema, insertCourseSchema, insertRecipeSchema, insertOrderSchema, insertEnrollmentSchema, insertWorkshopSchema, insertWorkshopBookingSchema, insertForumPostSchema, insertForumReplySchema, insertReviewSchema } from "@shared/schema";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Session configuration
+  const MemoryStoreSession = MemoryStore(session);
+  app.use(session({
+    secret: process.env.SESSION_SECRET || 'your-secret-key-change-in-production',
+    resave: false,
+    saveUninitialized: false,
+    store: new MemoryStoreSession({
+      checkPeriod: 86400000 // prune expired entries every 24h
+    }),
+    cookie: {
+      secure: false, // Set to true in production with HTTPS
+      httpOnly: true,
+      maxAge: 24 * 60 * 60 * 1000 // 24 hours
+    }
+  }));
   
+  // Authentication routes
+  app.post("/api/auth/register/customer", async (req, res) => {
+    try {
+      const { fullName, username, email, password, phone, location } = req.body;
+      
+      // Check if user already exists
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ message: "User already exists with this email" });
+      }
+
+      const existingUsername = await storage.getUserByUsername(username);
+      if (existingUsername) {
+        return res.status(400).json({ message: "Username already taken" });
+      }
+
+      // Hash password and create user
+      const hashedPassword = await hashPassword(password);
+      const user = await storage.createUser({
+        fullName,
+        username,
+        email,
+        password: hashedPassword,
+        phone,
+        location,
+        role: "user",
+        registrationPaid: true, // Customers register for free
+      });
+
+      // Set session
+      req.session.userId = user.id;
+      
+      // Return user without password
+      const { password: _, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (error: any) {
+      res.status(500).json({ message: "Registration failed: " + error.message });
+    }
+  });
+
+  app.post("/api/auth/register/baker", async (req, res) => {
+    try {
+      const { fullName, username, email, password, phone, location, businessName } = req.body;
+      
+      // Check if user already exists
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ message: "User already exists with this email" });
+      }
+
+      const existingUsername = await storage.getUserByUsername(username);
+      if (existingUsername) {
+        return res.status(400).json({ message: "Username already taken" });
+      }
+
+      // Hash password and create user (unpaid initially)
+      const hashedPassword = await hashPassword(password);
+      const user = await storage.createUser({
+        fullName,
+        username,
+        email,
+        password: hashedPassword,
+        phone,
+        location,
+        role: "baker",
+        businessName,
+        registrationPaid: false, // Will be set to true after payment
+      });
+
+      // Create Stripe customer
+      const customer = await stripe.customers.create({
+        email: user.email,
+        name: user.fullName,
+        metadata: {
+          userId: user.id,
+          userType: 'baker',
+        },
+      });
+
+      // Update user with Stripe customer ID
+      await storage.updateUserStripeCustomer(user.id, customer.id);
+
+      // Create payment intent for ₹500 registration fee
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: 50000, // ₹500 in paisa
+        currency: "inr",
+        customer: customer.id,
+        metadata: {
+          userId: user.id,
+          purpose: 'baker_registration',
+        },
+        description: 'Baker Registration Fee - The Bakers Junction',
+      });
+
+      res.json({ 
+        paymentUrl: `${req.protocol}://${req.get('host')}/auth/baker-payment?client_secret=${paymentIntent.client_secret}&user_id=${user.id}` 
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: "Baker registration failed: " + error.message });
+    }
+  });
+
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const { email, password } = req.body;
+      
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
+
+      const isValidPassword = await comparePassword(password, user.password);
+      if (!isValidPassword) {
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
+
+      // Set session
+      req.session.userId = user.id;
+      
+      // Return user without password
+      const { password: _, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (error: any) {
+      res.status(500).json({ message: "Login failed: " + error.message });
+    }
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    req.session.destroy((err) => {
+      if (err) {
+        return res.status(500).json({ message: "Logout failed" });
+      }
+      res.json({ message: "Logged out successfully" });
+    });
+  });
+
+  app.get("/api/auth/me", async (req, res) => {
+    try {
+      const userId = req.session?.userId;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(401).json({ message: "User not found" });
+      }
+
+      const { password: _, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Auth check error:", error);
+      res.status(500).json({ message: "Server error" });
+    }
+  });
+
+  // Stripe webhook for payment confirmation
+  app.post("/api/webhooks/stripe", async (req, res) => {
+    try {
+      const event = req.body;
+      
+      if (event.type === 'payment_intent.succeeded') {
+        const paymentIntent = event.data.object;
+        
+        if (paymentIntent.metadata.purpose === 'baker_registration') {
+          const userId = paymentIntent.metadata.userId;
+          await storage.markBakerRegistrationPaid(userId);
+        }
+      }
+      
+      res.json({ received: true });
+    } catch (error: any) {
+      res.status(400).json({ message: "Webhook error: " + error.message });
+    }
+  });
+
+  // Object storage routes
+  app.get("/public-objects/:filePath(*)", async (req, res) => {
+    const filePath = req.params.filePath;
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const file = await objectStorageService.searchPublicObject(filePath);
+      if (!file) {
+        return res.status(404).json({ error: "File not found" });
+      }
+      objectStorageService.downloadObject(file, res);
+    } catch (error) {
+      console.error("Error searching for public object:", error);
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.post("/api/objects/upload", requireAuth, requireBakerRegistration, async (req: AuthenticatedRequest, res) => {
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to generate upload URL: " + error.message });
+    }
+  });
+
+  app.put("/api/products/:productId/images", requireAuth, requireBakerRegistration, async (req: AuthenticatedRequest, res) => {
+    if (!req.body.imageURL) {
+      return res.status(400).json({ error: "imageURL is required" });
+    }
+
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const imagePath = objectStorageService.normalizeObjectEntityPath(req.body.imageURL);
+      
+      // Update product with image path
+      const product = await storage.getProduct(req.params.productId);
+      if (!product) {
+        return res.status(404).json({ error: "Product not found" });
+      }
+
+      if (product.bakerId !== req.user!.id) {
+        return res.status(403).json({ error: "Not authorized to update this product" });
+      }
+
+      const updatedImages = [...(product.images || []), imagePath];
+      await storage.updateProduct(req.params.productId, { images: updatedImages });
+
+      res.json({ imagePath });
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to update product image: " + error.message });
+    }
+  });
+
+  // Products API
+  app.get("/api/products/my", requireAuth, requireBakerRegistration, async (req: AuthenticatedRequest, res) => {
+    try {
+      const products = await storage.getProductsByBaker(req.user!.id);
+      res.json(products);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching your products: " + error.message });
+    }
+  });
+
+  app.post("/api/products", requireAuth, requireBakerRegistration, async (req: AuthenticatedRequest, res) => {
+    try {
+      const productData = insertProductSchema.parse({
+        ...req.body,
+        bakerId: req.user!.id,
+      });
+      
+      const product = await storage.createProduct(productData);
+      res.json(product);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error creating product: " + error.message });
+    }
+  });
+
+  // Forum API routes
+  app.get("/api/forum/posts", async (req, res) => {
+    try {
+      const posts = await storage.getForumPosts();
+      res.json(posts);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching forum posts: " + error.message });
+    }
+  });
+
+  app.post("/api/forum/posts", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const postData = insertForumPostSchema.parse({
+        ...req.body,
+        authorId: req.user!.id,
+      });
+      
+      const post = await storage.createForumPost(postData);
+      const enrichedPost = {
+        ...post,
+        author: req.user,
+        replies: []
+      };
+      res.json(enrichedPost);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error creating forum post: " + error.message });
+    }
+  });
+
+  app.get("/api/forum/posts/:postId/replies", async (req, res) => {
+    try {
+      const replies = await storage.getForumRepliesByPost(req.params.postId);
+      res.json(replies);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching replies: " + error.message });
+    }
+  });
+
+  app.post("/api/forum/posts/:postId/replies", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const replyData = insertForumReplySchema.parse({
+        ...req.body,
+        postId: req.params.postId,
+        authorId: req.user!.id,
+      });
+      
+      const reply = await storage.createForumReply(replyData);
+      const enrichedReply = {
+        ...reply,
+        author: req.user
+      };
+      res.json(enrichedReply);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error creating reply: " + error.message });
+    }
+  });
+
   // Admin API endpoints
   app.get("/api/admin/commission-stats", async (req, res) => {
     try {

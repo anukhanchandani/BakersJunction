@@ -18,6 +18,8 @@ export interface IStorage {
   getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: string, updates: Partial<InsertUser>): Promise<User>;
+  updateUserStripeCustomer(id: string, stripeCustomerId: string): Promise<User>;
+  markBakerRegistrationPaid(id: string): Promise<User>;
   getUsersByRole(role: string): Promise<User[]>;
   getUsers(filters?: { role?: string; isVerified?: boolean }): Promise<User[]>;
 
@@ -133,6 +135,16 @@ export class DatabaseStorage implements IStorage {
 
   async updateUser(id: string, updates: Partial<InsertUser>): Promise<User> {
     const [user] = await db.update(users).set(updates).where(eq(users.id, id)).returning();
+    return user;
+  }
+
+  async updateUserStripeCustomer(id: string, stripeCustomerId: string): Promise<User> {
+    const [user] = await db.update(users).set({ stripeCustomerId }).where(eq(users.id, id)).returning();
+    return user;
+  }
+
+  async markBakerRegistrationPaid(id: string): Promise<User> {
+    const [user] = await db.update(users).set({ registrationPaid: true }).where(eq(users.id, id)).returning();
     return user;
   }
 

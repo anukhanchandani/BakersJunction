@@ -126,7 +126,11 @@ export default function Community() {
               </div>
             )}
             
-            <Button className="w-full bg-purple-500 text-white hover:bg-purple-600" data-testid="button-ask-question">
+            <Button 
+              className="w-full bg-purple-500 text-white hover:bg-purple-600" 
+              data-testid="button-ask-question"
+              onClick={() => window.open('https://wa.me/919876543210?text=Hi%20TBJ!%20I%20have%20a%20baking%20question%20I%27d%20like%20to%20ask%20the%20community:%20', '_blank')}
+            >
               <Plus className="w-4 h-4 mr-2" />
               Ask a Question
             </Button>
