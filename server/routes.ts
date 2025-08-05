@@ -723,7 +723,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Baker dashboard endpoints
   app.get("/api/baker/products", requireAuth, requireRole("baker"), async (req, res) => {
     try {
-      const bakerId = (req as AuthenticatedRequest).session.userId;
+      const bakerId = (req as AuthenticatedRequest).session.userId!;
       const products = await storage.getProductsByBaker(bakerId);
       res.json(products);
     } catch (error: any) {
@@ -733,7 +733,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/baker/products", requireAuth, requireRole("baker"), async (req, res) => {
     try {
-      const bakerId = (req as AuthenticatedRequest).session.userId;
+      const bakerId = (req as AuthenticatedRequest).session.userId!;
       const productData = insertProductSchema.parse({
         ...req.body,
         bakerId,
@@ -753,7 +753,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/baker/products/:id", requireAuth, requireRole("baker"), async (req, res) => {
     try {
-      const bakerId = (req as AuthenticatedRequest).session.userId;
+      const bakerId = (req as AuthenticatedRequest).session.userId!;
       const productId = req.params.id;
       
       // Verify the product belongs to this baker
@@ -769,6 +769,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Product deleted successfully" });
     } catch (error: any) {
       res.status(500).json({ message: "Error deleting product: " + error.message });
+    }
+  });
+
+  // Object storage and image upload endpoints
+  app.post("/api/objects/upload", requireAuth, requireRole("baker"), async (req, res) => {
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to generate upload URL: " + error.message });
+    }
+  });
+
+  app.put("/api/product-images", requireAuth, requireRole("baker"), async (req, res) => {
+    if (!req.body.imageURL) {
+      return res.status(400).json({ error: "imageURL is required" });
+    }
+
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const imagePath = objectStorageService.normalizeObjectEntityPath(req.body.imageURL);
+      
+      res.json({ imagePath });
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to process image: " + error.message });
     }
   });
 

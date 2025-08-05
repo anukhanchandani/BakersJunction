@@ -29,6 +29,7 @@ export default function BakerProducts() {
   const { toast } = useToast();
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const [showWhatsAppHelp, setShowWhatsAppHelp] = useState(false);
+  const [uploadedImages, setUploadedImages] = useState<string[]>([]);
 
   const { data: products = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/baker/products"],
@@ -61,6 +62,7 @@ export default function BakerProducts() {
       toast({ title: "Product created successfully!" });
       setIsAddingProduct(false);
       form.reset();
+      setUploadedImages([]);
     },
     onError: (error: any) => {
       toast({ 
@@ -87,7 +89,61 @@ export default function BakerProducts() {
   });
 
   const onSubmit = (data: InsertProduct) => {
-    createProductMutation.mutate(data);
+    const productData = {
+      ...data,
+      images: uploadedImages.length > 0 ? uploadedImages : []
+    };
+    createProductMutation.mutate(productData);
+  };
+
+  const handleGetUploadParameters = async () => {
+    try {
+      const response = await fetch("/api/objects/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" }
+      });
+      const { uploadURL } = await response.json();
+      return {
+        method: "PUT" as const,
+        url: uploadURL,
+      };
+    } catch (error) {
+      console.error("Failed to get upload URL:", error);
+      throw error;
+    }
+  };
+
+  const handleImageUploadComplete = async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+    try {
+      const uploadedFiles = result.successful;
+      const newImageUrls: string[] = [];
+      
+      for (const file of uploadedFiles) {
+        if (file.uploadURL) {
+          // Set ACL policy for uploaded image
+          const response = await fetch("/api/product-images", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ imageURL: file.uploadURL })
+          });
+          
+          if (response.ok) {
+            const { imagePath } = await response.json();
+            newImageUrls.push(imagePath);
+          }
+        }
+      }
+      
+      setUploadedImages(prev => [...prev, ...newImageUrls]);
+      toast({ title: `${newImageUrls.length} image(s) uploaded successfully!` });
+    } catch (error) {
+      console.error("Failed to process uploaded images:", error);
+      toast({ 
+        title: "Error processing images", 
+        description: "Please try again",
+        variant: "destructive" 
+      });
+    }
   };
 
   const handleAvailabilityChange = (availability: any) => {
@@ -150,20 +206,38 @@ export default function BakerProducts() {
                 <DialogTitle>Need Help Adding Products?</DialogTitle>
               </DialogHeader>
               <div className="space-y-4">
+                <div className="bg-blue-50 dark:bg-blue-950 p-4 rounded-lg border">
+                  <h4 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">
+                    Don't want to upload products yourself?
+                  </h4>
+                  <p className="text-sm text-blue-800 dark:text-blue-200 mb-3">
+                    Send us the required details on WhatsApp and we'll add your products for you!
+                  </p>
+                </div>
+                
                 <p className="text-sm text-muted-foreground">
-                  If you need help uploading your products, you can reach out to us on WhatsApp with the following details:
+                  <strong>Required details to send:</strong>
                 </p>
-                <ul className="list-disc list-inside space-y-2 text-sm">
-                  <li><strong>Product Name:</strong> What is the name of your product?</li>
-                  <li><strong>Price:</strong> How much do you charge for it?</li>
-                  <li><strong>Availability:</strong> When is it available? (Always, specific dates, weekends only, etc.)</li>
-                  <li><strong>Location:</strong> Your delivery/pickup location</li>
-                  <li><strong>Description:</strong> Brief description of the product</li>
-                  <li><strong>Photos:</strong> Send us clear photos of your products</li>
+                <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground">
+                  <li><strong>Product Name:</strong> e.g., "Chocolate Truffle Cake"</li>
+                  <li><strong>Price:</strong> e.g., "₹899"</li>
+                  <li><strong>Category:</strong> Cake, Dessert, Bread, etc.</li>
+                  <li><strong>Description:</strong> Ingredients, special features, serving size</li>
+                  <li><strong>Availability:</strong> Always available, specific dates, weekends only, etc.</li>
+                  <li><strong>Delivery Options:</strong> Pickup only, delivery available, both</li>
+                  <li><strong>Tags:</strong> Eggless, Vegan, Sugar-free, etc.</li>
+                  <li><strong>Photos:</strong> Clear, well-lit photos of your products</li>
                 </ul>
+                
+                <div className="bg-green-50 dark:bg-green-950 p-4 rounded-lg border">
+                  <p className="text-sm text-green-800 dark:text-green-200 mb-3">
+                    <strong>Update Availability Anytime:</strong> You can update product availability through your dashboard or send us a WhatsApp message anytime!
+                  </p>
+                </div>
+                
                 <div className="flex justify-center pt-4">
                   <WhatsAppButton 
-                    message="Hi! I need help uploading my bakery products to The Bakers Junction. Can you help me add my products with their details?"
+                    message="Hi! I need help uploading my bakery products to The Bakers Junction. Here are my product details: [Please provide the details mentioned above]"
                   />
                 </div>
               </div>
@@ -184,6 +258,57 @@ export default function BakerProducts() {
               
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                  {/* Product Images */}
+                  <div className="space-y-4">
+                    <div>
+                      <h3 className="font-medium mb-3 flex items-center gap-2">
+                        <Camera className="h-4 w-4" />
+                        Product Images *
+                      </h3>
+                      
+                      {uploadedImages.length > 0 && (
+                        <div className="grid grid-cols-3 gap-2 mb-4">
+                          {uploadedImages.map((image, index) => (
+                            <div key={index} className="relative">
+                              <img 
+                                src={image} 
+                                alt={`Product ${index + 1}`}
+                                className="w-full h-20 object-cover rounded border"
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="destructive"
+                                className="absolute -top-2 -right-2 h-6 w-6 p-0 rounded-full"
+                                onClick={() => setUploadedImages(prev => prev.filter((_, i) => i !== index))}
+                              >
+                                ×
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      
+                      <ObjectUploader
+                        maxNumberOfFiles={5}
+                        maxFileSize={5242880} // 5MB
+                        onGetUploadParameters={handleGetUploadParameters}
+                        onComplete={handleImageUploadComplete}
+                        buttonClassName="w-full"
+                      >
+                        <div className="flex items-center gap-2">
+                          <Camera className="h-4 w-4" />
+                          {uploadedImages.length === 0 ? "Add Product Images" : "Add More Images"}
+                        </div>
+                      </ObjectUploader>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Upload up to 5 images (max 5MB each). First image will be the main product photo.
+                      </p>
+                    </div>
+                  </div>
+
+                  <Separator />
+
                   {/* Basic Details */}
                   <div className="space-y-4">
                     <FormField
@@ -378,7 +503,11 @@ export default function BakerProducts() {
                     <Button 
                       type="button" 
                       variant="outline" 
-                      onClick={() => setIsAddingProduct(false)}
+                      onClick={() => {
+                        setIsAddingProduct(false);
+                        setUploadedImages([]);
+                        form.reset();
+                      }}
                       data-testid="button-cancel-product"
                     >
                       Cancel

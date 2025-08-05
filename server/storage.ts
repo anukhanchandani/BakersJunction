@@ -28,7 +28,6 @@ export interface IStorage {
   getProductsByBaker(bakerId: string): Promise<Product[]>;
   getProducts(filters?: { category?: string; location?: string; tags?: string[]; availableDate?: string; availabilityType?: string }): Promise<Product[]>;
   getProductsPaginated(filters?: { category?: string; location?: string; tags?: string[]; availableDate?: string; availabilityType?: string }, limit?: number, offset?: number): Promise<{ products: Product[]; total: number }>;
-  getProductsByBaker(bakerId: string): Promise<Product[]>;
   createProduct(product: InsertProduct): Promise<Product>;
   updateProduct(id: string, updates: Partial<InsertProduct>): Promise<Product>;
   deleteProduct(id: string): Promise<void>;
@@ -263,10 +262,6 @@ export class DatabaseStorage implements IStorage {
       
       return { products: paginatedProducts, total };
     }
-  }
-
-  async getProductsByBaker(bakerId: string): Promise<Product[]> {
-    return await db.select().from(products).where(eq(products.bakerId, bakerId)).orderBy(desc(products.createdAt));
   }
 
   async createProduct(product: InsertProduct): Promise<Product> {
