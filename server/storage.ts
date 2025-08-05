@@ -26,6 +26,7 @@ export interface IStorage {
   // Products
   getProduct(id: string): Promise<Product | undefined>;
   getProducts(filters?: { category?: string; location?: string; tags?: string[] }): Promise<Product[]>;
+  getProductsPaginated(filters?: { category?: string; location?: string; tags?: string[] }, limit?: number, offset?: number): Promise<{ products: Product[]; total: number }>;
   getProductsByBaker(bakerId: string): Promise<Product[]>;
   createProduct(product: InsertProduct): Promise<Product>;
   updateProduct(id: string, updates: Partial<InsertProduct>): Promise<Product>;
@@ -183,6 +184,28 @@ export class DatabaseStorage implements IStorage {
     }
     
     return await db.select().from(products).where(and(...conditions)).orderBy(desc(products.createdAt));
+  }
+
+  async getProductsPaginated(filters?: { category?: string; location?: string; tags?: string[] }, limit: number = 8, offset: number = 0): Promise<{ products: Product[]; total: number }> {
+    const conditions = [eq(products.isAvailable, true)];
+    
+    if (filters?.category) {
+      conditions.push(eq(products.category, filters.category));
+    }
+    
+    // Get total count
+    const [totalResult] = await db.select({ count: count() }).from(products).where(and(...conditions));
+    const total = totalResult.count;
+    
+    // Get paginated products
+    const paginatedProducts = await db.select()
+      .from(products)
+      .where(and(...conditions))
+      .orderBy(desc(products.createdAt))
+      .limit(limit)
+      .offset(offset);
+    
+    return { products: paginatedProducts, total };
   }
 
   async getProductsByBaker(bakerId: string): Promise<Product[]> {

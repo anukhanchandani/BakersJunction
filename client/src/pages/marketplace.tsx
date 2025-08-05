@@ -9,20 +9,34 @@ import ProductCard from "@/components/product-card";
 export default function Marketplace() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [allProducts, setAllProducts] = useState<any[]>([]);
 
-  const { data: products, isLoading } = useQuery({
-    queryKey: ["/api/products", selectedCategory],
-    queryFn: () => {
+  const { data: productData, isLoading, refetch } = useQuery({
+    queryKey: ["/api/products", selectedCategory, currentPage],
+    queryFn: async () => {
       const params = new URLSearchParams();
       if (selectedCategory !== "all") {
         params.append("category", selectedCategory);
       }
-      return fetch(`/api/products?${params}`).then(res => res.json());
+      params.append("page", currentPage.toString());
+      params.append("limit", "8");
+      
+      const response = await fetch(`/api/products?${params}`);
+      const data = await response.json();
+      
+      if (currentPage === 1) {
+        setAllProducts(data.products);
+      } else {
+        setAllProducts(prev => [...prev, ...data.products]);
+      }
+      
+      return data;
     },
   });
 
   const categories = [
-    { id: "all", label: "All", count: products?.length || 0 },
+    { id: "all", label: "All", count: productData?.total || 0 },
     { id: "cake", label: "Cakes", count: 0 },
     { id: "dessert", label: "Desserts", count: 0 },
     { id: "bread", label: "Breads", count: 0 },
@@ -31,10 +45,20 @@ export default function Marketplace() {
 
   const tags = ["Eggless", "Vegan", "Gluten-Free", "Sugar-Free", "Organic"];
 
-  const filteredProducts = products?.filter((product: any) =>
+  const filteredProducts = allProducts.filter((product: any) =>
     product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     product.description.toLowerCase().includes(searchQuery.toLowerCase())
-  ) || [];
+  );
+
+  const handleCategoryChange = (categoryId: string) => {
+    setSelectedCategory(categoryId);
+    setCurrentPage(1);
+    setAllProducts([]);
+  };
+
+  const handleLoadMore = () => {
+    setCurrentPage(prev => prev + 1);
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -65,7 +89,7 @@ export default function Marketplace() {
               key={category.id}
               variant={selectedCategory === category.id ? "default" : "outline"}
               size="sm"
-              onClick={() => setSelectedCategory(category.id)}
+              onClick={() => handleCategoryChange(category.id)}
               className={selectedCategory === category.id ? "bg-whatsapp hover:bg-whatsapp-dark" : ""}
               data-testid={`filter-category-${category.id}`}
             >
@@ -117,10 +141,16 @@ export default function Marketplace() {
       )}
 
       {/* Load More */}
-      {filteredProducts.length > 0 && (
+      {filteredProducts.length > 0 && productData?.hasMore && (
         <div className="text-center mt-12">
-          <Button variant="outline" size="lg" data-testid="button-load-more">
-            Load More Products
+          <Button 
+            variant="outline" 
+            size="lg" 
+            data-testid="button-load-more"
+            onClick={handleLoadMore}
+            disabled={isLoading}
+          >
+            {isLoading ? "Loading..." : "Load More Products"}
           </Button>
         </div>
       )}

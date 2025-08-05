@@ -405,14 +405,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Products API
   app.get("/api/products", async (req, res) => {
     try {
-      const { category, location, tags } = req.query;
+      const { category, location, tags, page = '1', limit = '8' } = req.query;
       const filters: any = {};
       
       if (category) filters.category = category as string;
       if (location) filters.location = location as string;
       if (tags) filters.tags = (tags as string).split(',');
       
-      const products = await storage.getProducts(filters);
+      const pageNum = parseInt(page as string, 10);
+      const limitNum = parseInt(limit as string, 10);
+      const offset = (pageNum - 1) * limitNum;
+      
+      const { products, total } = await storage.getProductsPaginated(filters, limitNum, offset);
       
       // Enrich with baker info (excluding sensitive data)
       const enrichedProducts = await Promise.all(
@@ -426,7 +430,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })
       );
       
-      res.json(enrichedProducts);
+      res.json({ 
+        products: enrichedProducts, 
+        total, 
+        page: pageNum, 
+        limit: limitNum,
+        hasMore: offset + limitNum < total
+      });
     } catch (error: any) {
       res.status(500).json({ message: "Error fetching products: " + error.message });
     }
