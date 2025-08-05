@@ -3,6 +3,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Star, MapPin } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
 
 interface ProductCardProps {
   product: {
@@ -28,7 +30,29 @@ interface ProductCardProps {
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
+  const { isAuthenticated, isLoading } = useAuth();
+  const { toast } = useToast();
+
   const handleWhatsAppOrder = () => {
+    // Check if user is authenticated first
+    if (isLoading) {
+      return; // Wait for auth check to complete
+    }
+
+    if (!isAuthenticated) {
+      // Show message and redirect to login page if not authenticated
+      toast({
+        title: "Login Required",
+        description: "Please login to place orders with bakers",
+        variant: "default",
+      });
+      
+      setTimeout(() => {
+        window.location.href = '/auth/login';
+      }, 1000);
+      return;
+    }
+
     if (!product.baker.phone) {
       alert('Baker phone number not available. Please contact support.');
       return;
@@ -146,7 +170,7 @@ Please share more details about availability, delivery options, and any customiz
             className="bg-whatsapp text-white px-3 py-1 rounded-lg text-sm font-medium hover:bg-whatsapp-dark" 
             size="sm"
             onClick={handleWhatsAppOrder}
-            disabled={!product.isAvailable}
+            disabled={!product.isAvailable || isLoading}
             data-testid={`order-button-${product.id}`}
           >
             <svg className="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 24 24">
