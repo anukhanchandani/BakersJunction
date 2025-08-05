@@ -75,18 +75,18 @@ export default function Home() {
               </div>
 
               {/* Quick Stats */}
-              {dashboardStats && (
+              {(dashboardStats as any) && (
                 <div className="grid grid-cols-3 gap-6 pt-8 border-t border-gray-200">
                   <div className="text-center">
-                    <div className="text-2xl font-bold text-whatsapp" data-testid="stat-active-users">{dashboardStats.activeUsers}+</div>
+                    <div className="text-2xl font-bold text-whatsapp" data-testid="stat-active-users">{(dashboardStats as any)?.activeUsers || 0}+</div>
                     <div className="text-sm text-gray-600">Home Bakers</div>
                   </div>
                   <div className="text-center">
-                    <div className="text-2xl font-bold text-orange-warm" data-testid="stat-courses">{dashboardStats.totalCourses}+</div>
+                    <div className="text-2xl font-bold text-orange-warm" data-testid="stat-courses">{(dashboardStats as any)?.totalCourses || 0}+</div>
                     <div className="text-sm text-gray-600">Baking Courses</div>
                   </div>
                   <div className="text-center">
-                    <div className="text-2xl font-bold text-golden" data-testid="stat-orders">{dashboardStats.totalOrders}+</div>
+                    <div className="text-2xl font-bold text-golden" data-testid="stat-orders">{(dashboardStats as any)?.totalOrders || 0}+</div>
                     <div className="text-sm text-gray-600">Orders</div>
                   </div>
                 </div>

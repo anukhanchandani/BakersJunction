@@ -12,9 +12,10 @@ export default function Marketplace() {
   const [currentPage, setCurrentPage] = useState(1);
   const [allProducts, setAllProducts] = useState<any[]>([]);
 
-  const { data: productData, isLoading, error } = useQuery({
+  const { data: productData, isLoading, error, isFetched } = useQuery({
     queryKey: ["/api/products", "marketplace", selectedCategory, currentPage],
     queryFn: async () => {
+      console.log("Fetching products with params:", { selectedCategory, currentPage });
       const params = new URLSearchParams();
       if (selectedCategory !== "all") {
         params.append("category", selectedCategory);
@@ -24,19 +25,25 @@ export default function Marketplace() {
       
       const response = await fetch(`/api/products?${params}`);
       if (!response.ok) {
-        throw new Error('Failed to fetch products');
+        throw new Error(`Failed to fetch products: ${response.status}`);
       }
       const data = await response.json();
+      console.log("Received product data:", data);
       return data;
     },
+    refetchOnWindowFocus: false,
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
   // Update allProducts when new data comes in
   useEffect(() => {
-    if (productData?.products) {
+    console.log("productData changed:", productData);
+    if (productData?.products && Array.isArray(productData.products)) {
       if (currentPage === 1) {
+        console.log("Setting products for page 1:", productData.products);
         setAllProducts(productData.products);
       } else {
+        console.log("Adding products for page", currentPage, ":", productData.products);
         setAllProducts(prev => [...prev, ...productData.products]);
       }
     }
@@ -58,20 +65,27 @@ export default function Marketplace() {
   );
 
   const handleCategoryChange = (categoryId: string) => {
+    console.log("Category changed to:", categoryId);
     setSelectedCategory(categoryId);
     setCurrentPage(1);
     setAllProducts([]);
   };
 
-  // Reset products when category changes
-  useEffect(() => {
-    setCurrentPage(1);
-    setAllProducts([]);
-  }, [selectedCategory]);
-
   const handleLoadMore = () => {
+    console.log("Loading more products, current page:", currentPage);
     setCurrentPage(prev => prev + 1);
   };
+
+  console.log("Render state:", { 
+    isLoading, 
+    isFetched, 
+    allProductsLength: allProducts.length, 
+    filteredProductsLength: filteredProducts.length,
+    currentPage,
+    selectedCategory,
+    productData: productData ? "exists" : "null",
+    error: error ? error.message : "none"
+  });
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
