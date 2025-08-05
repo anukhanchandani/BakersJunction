@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ChefHat, Menu, User, LogOut, LayoutDashboard, ShoppingBag } from "lucide-react";
+import logoImage from "@assets/TBJ_1754391892711.webp";
 
 export default function Navbar() {
   const [location, setLocation] = useLocation();
@@ -48,10 +49,12 @@ export default function Navbar() {
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link href="/">
-            <div className="flex items-center space-x-2 cursor-pointer" data-testid="link-logo">
-              <div className="w-8 h-8 bg-whatsapp rounded-full flex items-center justify-center">
-                <ChefHat className="w-5 h-5 text-white" />
-              </div>
+            <div className="flex items-center space-x-3 cursor-pointer" data-testid="link-logo">
+              <img 
+                src={logoImage} 
+                alt="The Bakers Junction Logo" 
+                className="w-10 h-10 rounded-full object-cover"
+              />
               <span className="text-xl font-bold text-gray-900">The Bakers Junction</span>
             </div>
           </Link>
