@@ -1,11 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Users, BookOpen, ShoppingCart, DollarSign, TrendingUp, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AdminDashboard() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
   const { data: dashboardStats, isLoading } = useQuery({
     queryKey: ["/api/admin/dashboard"],
   });
@@ -16,6 +21,47 @@ export default function AdminDashboard() {
 
   const { data: pendingCourses } = useQuery({
     queryKey: ["/api/admin/courses/pending"],
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: async (courseId: string) => {
+      await apiRequest("POST", `/api/admin/courses/${courseId}/approve`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/courses/pending"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/dashboard"] });
+      toast({
+        title: "Course Approved",
+        description: "The course has been approved and published successfully.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to approve course. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: async (courseId: string) => {
+      await apiRequest("POST", `/api/admin/courses/${courseId}/reject`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/courses/pending"] });
+      toast({
+        title: "Course Rejected",
+        description: "The course has been rejected.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to reject course. Please try again.",
+        variant: "destructive",
+      });
+    },
   });
 
   const statCards = [
@@ -105,10 +151,22 @@ export default function AdminDashboard() {
                     <div className="text-xs text-gray-600">by {course.instructor?.fullName}</div>
                   </div>
                   <div className="flex space-x-2">
-                    <Button size="sm" className="bg-green-600 text-white hover:bg-green-700" data-testid={`button-approve-course-${course.id}`}>
+                    <Button 
+                      size="sm" 
+                      className="bg-green-600 text-white hover:bg-green-700" 
+                      data-testid={`button-approve-course-${course.id}`}
+                      onClick={() => approveMutation.mutate(course.id)}
+                      disabled={approveMutation.isPending}
+                    >
                       Approve
                     </Button>
-                    <Button size="sm" variant="destructive" data-testid={`button-reject-course-${course.id}`}>
+                    <Button 
+                      size="sm" 
+                      variant="destructive" 
+                      data-testid={`button-reject-course-${course.id}`}
+                      onClick={() => rejectMutation.mutate(course.id)}
+                      disabled={rejectMutation.isPending}
+                    >
                       Reject
                     </Button>
                   </div>

@@ -6,6 +6,63 @@ import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
+  // Admin API endpoints
+  app.get("/api/admin/commission-stats", async (req, res) => {
+    try {
+      const stats = await storage.getCommissionStats();
+      res.json(stats);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching commission stats: " + error.message });
+    }
+  });
+
+  app.get("/api/admin/courses/pending", async (req, res) => {
+    try {
+      const pendingCourses = await storage.getCourses({ isApproved: false });
+      const enrichedCourses = await Promise.all(
+        pendingCourses.map(async (course) => {
+          const instructor = await storage.getUser(course.instructorId);
+          return { ...course, instructor };
+        })
+      );
+      res.json(enrichedCourses);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching pending courses: " + error.message });
+    }
+  });
+
+  app.post("/api/admin/courses/:id/approve", async (req, res) => {
+    try {
+      const course = await storage.approveCourse(req.params.id);
+      res.json(course);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error approving course: " + error.message });
+    }
+  });
+
+  app.post("/api/admin/courses/:id/reject", async (req, res) => {
+    try {
+      const course = await storage.rejectCourse(req.params.id);
+      res.json(course);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error rejecting course: " + error.message });
+    }
+  });
+
+  app.get("/api/admin/users", async (req, res) => {
+    try {
+      const { role, verified } = req.query;
+      const filters: any = {};
+      if (role) filters.role = role as string;
+      if (verified !== undefined) filters.isVerified = verified === 'true';
+      
+      const users = await storage.getUsers(filters);
+      res.json(users);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching users: " + error.message });
+    }
+  });
+  
   // Products API
   app.get("/api/products", async (req, res) => {
     try {

@@ -19,6 +19,7 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: string, updates: Partial<InsertUser>): Promise<User>;
   getUsersByRole(role: string): Promise<User[]>;
+  getUsers(filters?: { role?: string; isVerified?: boolean }): Promise<User[]>;
 
   // Products
   getProduct(id: string): Promise<Product | undefined>;
@@ -36,6 +37,7 @@ export interface IStorage {
   createCourse(course: InsertCourse): Promise<Course>;
   updateCourse(id: string, updates: Partial<InsertCourse>): Promise<Course>;
   approveCourse(id: string): Promise<Course>;
+  rejectCourse(id: string): Promise<Course>;
 
   // Recipes
   getRecipe(id: string): Promise<Recipe | undefined>;
@@ -99,6 +101,12 @@ export interface IStorage {
     totalRevenue: number;
     commissionEarned: number;
   }>;
+  getCommissionStats(): Promise<{
+    totalCommissionEarned: number;
+    courseCommissions: number;
+    orderCommissions: number;
+    workshopCommissions: number;
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -130,6 +138,19 @@ export class DatabaseStorage implements IStorage {
 
   async getUsersByRole(role: string): Promise<User[]> {
     return await db.select().from(users).where(eq(users.role, role));
+  }
+
+  async getUsers(filters?: { role?: string; isVerified?: boolean }): Promise<User[]> {
+    let query = db.select().from(users);
+    
+    if (filters?.role) {
+      query = query.where(eq(users.role, filters.role));
+    }
+    if (filters?.isVerified !== undefined) {
+      query = query.where(eq(users.isVerified, filters.isVerified));
+    }
+    
+    return await query.orderBy(desc(users.createdAt));
   }
 
   // Products
@@ -208,6 +229,11 @@ export class DatabaseStorage implements IStorage {
 
   async approveCourse(id: string): Promise<Course> {
     const [course] = await db.update(courses).set({ isApproved: true, isPublished: true }).where(eq(courses.id, id)).returning();
+    return course;
+  }
+
+  async rejectCourse(id: string): Promise<Course> {
+    const [course] = await db.update(courses).set({ isApproved: false, isPublished: false }).where(eq(courses.id, id)).returning();
     return course;
   }
 
@@ -497,6 +523,24 @@ export class DatabaseStorage implements IStorage {
       totalOrders: orderStats.totalOrders,
       totalRevenue: orderStats.totalRevenue + enrollmentStats.totalRevenue + workshopStats.totalRevenue,
       commissionEarned: orderStats.commissionEarned + enrollmentStats.commissionEarned + workshopStats.commissionEarned,
+    };
+  }
+
+  async getCommissionStats(): Promise<{
+    totalCommissionEarned: number;
+    courseCommissions: number;
+    orderCommissions: number;
+    workshopCommissions: number;
+  }> {
+    const orderStats = await this.getOrderStats();
+    const enrollmentStats = await this.getEnrollmentStats();
+    const workshopStats = await this.getWorkshopStats();
+    
+    return {
+      totalCommissionEarned: orderStats.commissionEarned + enrollmentStats.commissionEarned + workshopStats.commissionEarned,
+      courseCommissions: enrollmentStats.commissionEarned,
+      orderCommissions: orderStats.commissionEarned,
+      workshopCommissions: workshopStats.commissionEarned,
     };
   }
 }

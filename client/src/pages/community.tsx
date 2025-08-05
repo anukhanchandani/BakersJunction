@@ -62,9 +62,20 @@ export default function Community() {
         {/* Success Stories */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Trophy className="w-5 h-5 text-golden" />
-              <span>Success Stories</span>
+            <CardTitle className="flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <Trophy className="w-5 h-5 text-golden" />
+                <span>Success Stories</span>
+              </div>
+              <Button 
+                size="sm" 
+                variant="outline"
+                data-testid="button-share-story"
+                onClick={() => window.open('https://wa.me/919876543210?text=Hi%20TBJ!%20I%20want%20to%20share%20my%20baking%20success%20story%20with%20the%20community.%20Here%27s%20my%20story:%20', '_blank')}
+              >
+                <Plus className="w-4 h-4 mr-1" />
+                Share
+              </Button>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
