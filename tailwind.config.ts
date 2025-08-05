@@ -61,6 +61,15 @@ export default {
           border: "var(--sidebar-border)",
           ring: "var(--sidebar-ring)",
         },
+        whatsapp: {
+          DEFAULT: "hsl(330, 60%, 75%)",
+          dark: "hsl(330, 60%, 65%)",
+        },
+        tjb: {
+          pink: "hsl(330, 60%, 75%)",
+          "pink-dark": "hsl(330, 60%, 65%)",
+          "pink-light": "hsl(330, 35%, 88%)",
+        },
       },
       keyframes: {
         "accordion-down": {

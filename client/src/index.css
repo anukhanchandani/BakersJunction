@@ -13,10 +13,10 @@
   --card-foreground: hsl(20, 14.3%, 4.1%);
   --border: hsl(20, 5.9%, 90%);
   --input: hsl(20, 5.9%, 90%);
-  --primary: hsl(142, 71%, 45%);
-  --primary-foreground: hsl(0, 0%, 100%);
-  --secondary: hsl(60, 4.8%, 95.9%);
-  --secondary-foreground: hsl(24, 9.8%, 10%);
+  --primary: hsl(330, 60%, 75%);
+  --primary-foreground: hsl(20, 14.3%, 4.1%);
+  --secondary: hsl(330, 25%, 92%);
+  --secondary-foreground: hsl(20, 14.3%, 4.1%);
   --accent: hsl(60, 4.8%, 95.9%);
   --accent-foreground: hsl(24, 9.8%, 10%);
   --destructive: hsl(0, 84.2%, 60.2%);
@@ -24,9 +24,12 @@
   --ring: hsl(20, 14.3%, 4.1%);
   --radius: 0.5rem;
   
-  /* WhatsApp and Baking Theme Colors */
-  --whatsapp: hsl(142, 71%, 45%);
-  --whatsapp-dark: hsl(142, 71%, 35%);
+  /* TBJ Brand Colors from Logo */
+  --whatsapp: hsl(330, 60%, 75%);
+  --whatsapp-dark: hsl(330, 60%, 65%);
+  --tjb-pink: hsl(330, 60%, 75%);
+  --tjb-pink-dark: hsl(330, 60%, 65%);
+  --tjb-pink-light: hsl(330, 35%, 88%);
   --orange-warm: hsl(23, 100%, 63%);
   --golden: hsl(43, 84%, 67%);
   --cream: hsl(45, 67%, 96%);
@@ -43,8 +46,8 @@
   --card-foreground: hsl(0, 0%, 98%);
   --border: hsl(240, 3.7%, 15.9%);
   --input: hsl(240, 3.7%, 15.9%);
-  --primary: hsl(142, 71%, 45%);
-  --primary-foreground: hsl(0, 0%, 100%);
+  --primary: hsl(330, 60%, 75%);
+  --primary-foreground: hsl(20, 14.3%, 4.1%);
   --secondary: hsl(240, 3.7%, 15.9%);
   --secondary-foreground: hsl(0, 0%, 98%);
   --accent: hsl(240, 3.7%, 15.9%);
@@ -67,11 +70,27 @@
 
 @layer utilities {
   .text-whatsapp {
-    color: hsl(142, 71%, 45%);
+    color: hsl(330, 60%, 75%);
   }
   
   .bg-whatsapp {
-    background-color: hsl(142, 71%, 45%);
+    background-color: hsl(330, 60%, 75%);
+  }
+  
+  .bg-whatsapp-dark {
+    background-color: hsl(330, 60%, 65%);
+  }
+  
+  .text-tjb-pink {
+    color: hsl(330, 60%, 75%);
+  }
+  
+  .bg-tjb-pink {
+    background-color: hsl(330, 60%, 75%);
+  }
+  
+  .bg-tjb-pink-light {
+    background-color: hsl(330, 35%, 88%);
   }
   
   .bg-whatsapp-dark {
