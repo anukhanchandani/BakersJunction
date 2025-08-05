@@ -6,31 +6,45 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { useAuth } from "@/hooks/useAuth";
-import { ShoppingBag, Upload, Eye, Edit2, Trash2, Plus } from "lucide-react";
+import { ShoppingBag, Upload, Eye, Edit2, Trash2, Plus, Camera, Clock } from "lucide-react";
 import type { UploadResult } from '@uppy/core';
-import type { Product } from "@shared/schema";
+import { insertProductSchema, type InsertProduct, type Product } from "@shared/schema";
+import AvailabilityManager from "@/components/availability-manager";
 
-const productSchema = z.object({
-  name: z.string().min(2, "Product name must be at least 2 characters"),
-  description: z.string().min(10, "Description must be at least 10 characters"),
-  price: z.string().min(1, "Price is required").regex(/^\d+(\.\d{1,2})?$/, "Invalid price format"),
-  category: z.string().min(1, "Category is required"),
-  tags: z.string().optional(),
-  deliveryOptions: z.array(z.string()).min(1, "Select at least one delivery option"),
+const productFormSchema = insertProductSchema.extend({
+  images: insertProductSchema.shape.images.optional()
 });
 
-type ProductForm = z.infer<typeof productSchema>;
+const categories = [
+  { value: "cake", label: "Cakes" },
+  { value: "dessert", label: "Desserts" },
+  { value: "bread", label: "Bread" },
+  { value: "cookies", label: "Cookies" },
+  { value: "pastry", label: "Pastries" },
+  { value: "custom", label: "Custom Orders" }
+];
+
+const tagOptions = ["Eggless", "Vegan", "Sugar-free", "Gluten-free", "Dairy-free", "Nut-free", "Organic", "Premium", "Seasonal"];
+
+const deliveryOptions = [
+  { value: "pickup", label: "Pickup only" },
+  { value: "delivery", label: "Delivery available" },
+  { value: "both", label: "Both pickup & delivery" }
+];
 
 export default function BakerDashboard() {
   const { user } = useAuth();
   const [isAddingProduct, setIsAddingProduct] = useState(false);
+  const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -39,78 +53,72 @@ export default function BakerDashboard() {
     enabled: !!user?.id,
   });
 
-  const form = useForm<ProductForm>({
-    resolver: zodResolver(productSchema),
+  const form = useForm<InsertProduct>({
+    resolver: zodResolver(productFormSchema),
     defaultValues: {
       name: "",
       description: "",
       price: "",
-      category: "",
-      tags: "",
+      category: "cake",
+      tags: [],
+      images: [],
+      isAvailable: true,
       deliveryOptions: [],
-    },
+      availabilityType: "always",
+      availableFromDate: null,
+      availableToDate: null,
+      availableWeekdays: null,
+      availabilityNotes: null
+    }
   });
 
   const createProductMutation = useMutation({
-    mutationFn: async (data: ProductForm) => {
-      const response = await apiRequest("POST", "/api/products", {
-        ...data,
-        price: parseFloat(data.price),
-        tags: data.tags ? data.tags.split(",").map(tag => tag.trim()) : [],
-      });
-      return response.json();
-    },
+    mutationFn: (data: InsertProduct) => apiRequest("/api/baker/products", "POST", data),
     onSuccess: () => {
-      toast({
-        title: "Product Created",
-        description: "Your product has been added successfully!",
-      });
       queryClient.invalidateQueries({ queryKey: ["/api/products/my"] });
+      toast({ title: "Product created successfully!" });
       setIsAddingProduct(false);
       form.reset();
+      setUploadedImages([]);
     },
     onError: (error: any) => {
-      toast({
-        title: "Error",
+      toast({ 
+        title: "Error creating product", 
         description: error.message,
-        variant: "destructive",
+        variant: "destructive" 
       });
-    },
+    }
   });
 
   const handleGetUploadParameters = async () => {
-    const response = await apiRequest("POST", "/api/objects/upload");
-    const data = await response.json();
+    const response = await fetch("/api/objects/upload", {
+      method: "POST",
+      credentials: "include"
+    });
+    
+    if (!response.ok) {
+      throw new Error("Failed to get upload URL");
+    }
+    
+    const { uploadURL } = await response.json();
     return {
       method: "PUT" as const,
-      url: data.uploadURL,
+      url: uploadURL,
     };
   };
 
-  const handleUploadComplete = async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>, productId: string) => {
+  const handleImageUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
     if (result.successful && result.successful.length > 0) {
-      const uploadURL = result.successful[0].uploadURL;
-      try {
-        await apiRequest("PUT", `/api/products/${productId}/images`, {
-          imageURL: uploadURL,
-        });
-        toast({
-          title: "Image Uploaded",
-          description: "Product image has been added successfully!",
-        });
-        queryClient.invalidateQueries({ queryKey: ["/api/products/my"] });
-      } catch (error: any) {
-        toast({
-          title: "Upload Error",
-          description: error.message,
-          variant: "destructive",
-        });
-      }
+      const newImageUrls = result.successful.map(file => file.uploadURL).filter((url): url is string => !!url);
+      setUploadedImages(prev => [...prev, ...newImageUrls]);
     }
   };
 
-  const onSubmit = (data: ProductForm) => {
-    createProductMutation.mutate(data);
+  const onSubmit = (data: InsertProduct) => {
+    createProductMutation.mutate({
+      ...data,
+      images: uploadedImages
+    });
   };
 
   if (!user) {
@@ -222,125 +230,268 @@ export default function BakerDashboard() {
             </CardHeader>
             <CardContent>
               {isAddingProduct && (
-                <div className="border rounded-lg p-6 mb-6 bg-gray-50">
-                  <h3 className="text-lg font-semibold mb-4">Add New Product</h3>
-                  <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                      <div className="grid md:grid-cols-2 gap-4">
-                        <FormField
-                          control={form.control}
-                          name="name"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Product Name</FormLabel>
-                              <FormControl>
-                                <Input placeholder="Chocolate Cake" data-testid="input-product-name" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        
-                        <FormField
-                          control={form.control}
-                          name="price"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Price (₹)</FormLabel>
-                              <FormControl>
-                                <Input placeholder="299.00" data-testid="input-product-price" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
+                <Dialog open={isAddingProduct} onOpenChange={setIsAddingProduct}>
+                  <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle>Add New Product</DialogTitle>
+                    </DialogHeader>
+                    
+                    <Form {...form}>
+                      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                        {/* Product Images */}
+                        <div className="space-y-4">
+                          <div>
+                            <h3 className="font-medium mb-3 flex items-center gap-2">
+                              <Camera className="h-4 w-4" />
+                              Product Images *
+                            </h3>
+                            
+                            {uploadedImages.length > 0 && (
+                              <div className="grid grid-cols-3 gap-2 mb-4">
+                                {uploadedImages.map((image, index) => (
+                                  <div key={index} className="relative">
+                                    <img 
+                                      src={image} 
+                                      alt={`Product ${index + 1}`}
+                                      className="w-full h-20 object-cover rounded border"
+                                    />
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="destructive"
+                                      className="absolute -top-2 -right-2 h-6 w-6 p-0 rounded-full"
+                                      onClick={() => setUploadedImages(prev => prev.filter((_, i) => i !== index))}
+                                    >
+                                      ×
+                                    </Button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            
+                            <ObjectUploader
+                              maxNumberOfFiles={5}
+                              maxFileSize={5242880} // 5MB
+                              onGetUploadParameters={handleGetUploadParameters}
+                              onComplete={handleImageUploadComplete}
+                              buttonClassName="w-full"
+                            >
+                              <div className="flex items-center gap-2">
+                                <Camera className="h-4 w-4" />
+                                {uploadedImages.length === 0 ? "Add Product Images" : "Add More Images"}
+                              </div>
+                            </ObjectUploader>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              Upload up to 5 images (max 5MB each). First image will be the main product photo.
+                            </p>
+                          </div>
+                        </div>
 
-                      <FormField
-                        control={form.control}
-                        name="description"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Description</FormLabel>
-                            <FormControl>
-                              <Textarea 
-                                placeholder="Delicious homemade chocolate cake with rich frosting..."
-                                data-testid="textarea-product-description"
-                                {...field} 
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                        <Separator />
 
-                      <div className="grid md:grid-cols-2 gap-4">
-                        <FormField
-                          control={form.control}
-                          name="category"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Category</FormLabel>
-                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        {/* Basic Details */}
+                        <div className="space-y-4">
+                          <FormField
+                            control={form.control}
+                            name="name"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Product Name *</FormLabel>
                                 <FormControl>
-                                  <SelectTrigger data-testid="select-product-category">
-                                    <SelectValue placeholder="Select category" />
-                                  </SelectTrigger>
+                                  <Input 
+                                    placeholder="e.g., Chocolate Truffle Cake" 
+                                    {...field} 
+                                    data-testid="input-product-name"
+                                  />
                                 </FormControl>
-                                <SelectContent>
-                                  <SelectItem value="cake">Cakes</SelectItem>
-                                  <SelectItem value="dessert">Desserts</SelectItem>
-                                  <SelectItem value="bread">Bread</SelectItem>
-                                  <SelectItem value="cookies">Cookies</SelectItem>
-                                  <SelectItem value="pastry">Pastries</SelectItem>
-                                  <SelectItem value="custom">Custom Orders</SelectItem>
-                                </SelectContent>
-                              </Select>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
 
+                          <FormField
+                            control={form.control}
+                            name="description"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Description *</FormLabel>
+                                <FormControl>
+                                  <Textarea 
+                                    placeholder="Describe your product, ingredients, special features..."
+                                    className="min-h-[100px]"
+                                    {...field}
+                                    data-testid="textarea-product-description"
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <div className="grid grid-cols-2 gap-4">
+                            <FormField
+                              control={form.control}
+                              name="price"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Price (₹) *</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      type="number" 
+                                      placeholder="299" 
+                                      {...field} 
+                                      data-testid="input-product-price"
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+
+                            <FormField
+                              control={form.control}
+                              name="category"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Category *</FormLabel>
+                                  <Select value={field.value} onValueChange={field.onChange}>
+                                    <FormControl>
+                                      <SelectTrigger data-testid="select-product-category">
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                      {categories.map(cat => (
+                                        <SelectItem key={cat.value} value={cat.value}>
+                                          {cat.label}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                        </div>
+
+                        <Separator />
+
+                        {/* Tags */}
                         <FormField
                           control={form.control}
                           name="tags"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Tags (comma separated)</FormLabel>
-                              <FormControl>
-                                <Input 
-                                  placeholder="eggless, vegan, chocolate"
-                                  data-testid="input-product-tags"
-                                  {...field} 
-                                />
-                              </FormControl>
+                              <FormLabel>Tags (Select all that apply)</FormLabel>
+                              <div className="grid grid-cols-3 gap-2">
+                                {tagOptions.map(tag => (
+                                  <div key={tag} className="flex items-center space-x-2">
+                                    <Checkbox
+                                      id={tag}
+                                      checked={field.value?.includes(tag.toLowerCase()) || false}
+                                      onCheckedChange={(checked) => {
+                                        const currentTags = field.value || [];
+                                        const tagValue = tag.toLowerCase();
+                                        if (checked) {
+                                          field.onChange([...currentTags, tagValue]);
+                                        } else {
+                                          field.onChange(currentTags.filter(t => t !== tagValue));
+                                        }
+                                      }}
+                                      data-testid={`checkbox-tag-${tag.toLowerCase()}`}
+                                    />
+                                    <label htmlFor={tag} className="text-sm">
+                                      {tag}
+                                    </label>
+                                  </div>
+                                ))}
+                              </div>
                               <FormMessage />
                             </FormItem>
                           )}
                         />
-                      </div>
 
-                      <div className="flex gap-4">
-                        <Button 
-                          type="submit" 
-                          disabled={createProductMutation.isPending}
-                          className="bg-whatsapp text-white hover:bg-whatsapp-dark"
-                          data-testid="button-create-product"
-                        >
-                          {createProductMutation.isPending ? "Creating..." : "Create Product"}
-                        </Button>
-                        <Button 
-                          type="button" 
-                          variant="outline"
-                          onClick={() => setIsAddingProduct(false)}
-                          data-testid="button-cancel-product"
-                        >
-                          Cancel
-                        </Button>
-                      </div>
-                    </form>
-                  </Form>
-                </div>
+                        <Separator />
+
+                        {/* Delivery Options */}
+                        <FormField
+                          control={form.control}
+                          name="deliveryOptions"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Delivery Options *</FormLabel>
+                              <div className="space-y-2">
+                                {deliveryOptions.map(option => (
+                                  <div key={option.value} className="flex items-center space-x-2">
+                                    <Checkbox
+                                      id={option.value}
+                                      checked={field.value?.includes(option.value) || false}
+                                      onCheckedChange={(checked) => {
+                                        const currentOptions = field.value || [];
+                                        if (checked) {
+                                          field.onChange([...currentOptions, option.value]);
+                                        } else {
+                                          field.onChange(currentOptions.filter(o => o !== option.value));
+                                        }
+                                      }}
+                                      data-testid={`checkbox-delivery-${option.value}`}
+                                    />
+                                    <label htmlFor={option.value} className="text-sm">
+                                      {option.label}
+                                    </label>
+                                  </div>
+                                ))}
+                              </div>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <Separator />
+
+                        {/* Availability Management */}
+                        <div className="space-y-4">
+                          <h3 className="font-medium flex items-center gap-2">
+                            <Clock className="h-4 w-4" />
+                            Product Availability
+                          </h3>
+                          <AvailabilityManager 
+                            onAvailabilityChange={(availability) => {
+                              form.setValue('availabilityType', availability.availabilityType);
+                              form.setValue('availableFromDate', availability.availableFromDate);
+                              form.setValue('availableToDate', availability.availableToDate);
+                              form.setValue('availableWeekdays', availability.availableWeekdays);
+                              form.setValue('availabilityNotes', availability.availabilityNotes);
+                            }}
+                          />
+                        </div>
+
+                        <Separator />
+
+                        {/* Form Actions */}
+                        <div className="flex gap-4 pt-4">
+                          <Button 
+                            type="submit" 
+                            disabled={createProductMutation.isPending}
+                            className="bg-tjb-pink text-primary-foreground hover:bg-tjb-pink-dark"
+                            data-testid="button-create-product"
+                          >
+                            {createProductMutation.isPending ? "Creating..." : "Create Product"}
+                          </Button>
+                          <Button 
+                            type="button" 
+                            variant="outline"
+                            onClick={() => setIsAddingProduct(false)}
+                            data-testid="button-cancel-product"
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      </form>
+                    </Form>
+                  </DialogContent>
+                </Dialog>
               )}
 
               {productsLoading ? (
@@ -371,17 +522,11 @@ export default function BakerDashboard() {
                             </div>
                           )}
                           
-                          <div className="absolute bottom-2 right-2">
-                            <ObjectUploader
-                              maxNumberOfFiles={1}
-                              maxFileSize={5 * 1024 * 1024} // 5MB
-                              onGetUploadParameters={handleGetUploadParameters}
-                              onComplete={(result) => handleUploadComplete(result, product.id)}
-                              buttonClassName="bg-white/80 hover:bg-white text-gray-700 p-2 rounded-full shadow-lg"
-                            >
-                              <Upload className="w-4 h-4" />
-                            </ObjectUploader>
-                          </div>
+                          {!product.images || product.images.length === 0 && (
+                            <div className="absolute inset-0 flex items-center justify-center bg-gray-50">
+                              <span className="text-xs text-gray-500">No image</span>
+                            </div>
+                          )}
                         </div>
                         
                         <h3 className="font-semibold text-gray-900 mb-1">{product.name}</h3>
