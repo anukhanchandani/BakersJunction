@@ -100,25 +100,7 @@ export default function Home() {
                 className="rounded-2xl shadow-2xl w-full h-auto" 
               />
               
-              {/* Floating WhatsApp Chat Preview */}
-              <div className="absolute -bottom-6 -left-6 bg-white rounded-2xl shadow-xl p-4 max-w-xs">
-                <div className="flex items-center space-x-2 mb-3">
-                  <div className="w-8 h-8 bg-whatsapp rounded-full flex items-center justify-center">
-                    <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
-                    </svg>
-                  </div>
-                  <span className="font-medium text-gray-900">TBJ Assistant</span>
-                  <span className="text-whatsapp text-xs">● online</span>
-                </div>
-                <div className="bg-gray-100 rounded-lg p-3 mb-2">
-                  <p className="text-sm text-gray-800">Hi! I'm here to help you start your baking journey. What would you like to do?</p>
-                </div>
-                <div className="flex gap-2">
-                  <button className="bg-whatsapp/10 text-whatsapp text-xs px-3 py-1 rounded-full">🛍️ Browse Cakes</button>
-                  <button className="bg-whatsapp/10 text-whatsapp text-xs px-3 py-1 rounded-full">📚 Learn Baking</button>
-                </div>
-              </div>
+              
             </div>
           </div>
         </div>

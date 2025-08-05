@@ -33,6 +33,7 @@ export default function Marketplace() {
     },
     refetchOnWindowFocus: false,
     staleTime: 5 * 60 * 1000, // 5 minutes
+    enabled: true, // Ensure query is always enabled
   });
 
   // Update allProducts when new data comes in
@@ -46,6 +47,10 @@ export default function Marketplace() {
         console.log("Adding products for page", currentPage, ":", productData.products);
         setAllProducts(prev => [...prev, ...productData.products]);
       }
+    } else if (productData && !productData.products) {
+      // Handle case where API returns data but no products array
+      console.log("No products array in response, setting empty array");
+      setAllProducts([]);
     }
   }, [productData, currentPage]);
 
@@ -144,13 +149,13 @@ export default function Marketplace() {
       </div>
 
       {/* Products Grid */}
-      {isLoading ? (
+      {isLoading && allProducts.length === 0 ? (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {[...Array(8)].map((_, i) => (
             <div key={i} className="bg-gray-200 animate-pulse rounded-2xl h-80"></div>
           ))}
         </div>
-      ) : filteredProducts.length === 0 && !isLoading ? (
+      ) : filteredProducts.length === 0 && isFetched && !isLoading ? (
         <div className="text-center py-12">
           <div className="text-gray-400 mb-4">
             <svg className="w-16 h-16 mx-auto" fill="currentColor" viewBox="0 0 24 24">
