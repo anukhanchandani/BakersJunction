@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,8 +12,8 @@ export default function Marketplace() {
   const [currentPage, setCurrentPage] = useState(1);
   const [allProducts, setAllProducts] = useState<any[]>([]);
 
-  const { data: productData, isLoading, refetch } = useQuery({
-    queryKey: ["/api/products", selectedCategory, currentPage],
+  const { data: productData, isLoading, error } = useQuery({
+    queryKey: ["/api/products", "marketplace", selectedCategory, currentPage],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (selectedCategory !== "all") {
@@ -23,17 +23,24 @@ export default function Marketplace() {
       params.append("limit", "8");
       
       const response = await fetch(`/api/products?${params}`);
-      const data = await response.json();
-      
-      if (currentPage === 1) {
-        setAllProducts(data.products);
-      } else {
-        setAllProducts(prev => [...prev, ...data.products]);
+      if (!response.ok) {
+        throw new Error('Failed to fetch products');
       }
-      
+      const data = await response.json();
       return data;
     },
   });
+
+  // Update allProducts when new data comes in
+  useEffect(() => {
+    if (productData?.products) {
+      if (currentPage === 1) {
+        setAllProducts(productData.products);
+      } else {
+        setAllProducts(prev => [...prev, ...productData.products]);
+      }
+    }
+  }, [productData, currentPage]);
 
   const categories = [
     { id: "all", label: "All", count: productData?.total || 0 },
@@ -55,6 +62,12 @@ export default function Marketplace() {
     setCurrentPage(1);
     setAllProducts([]);
   };
+
+  // Reset products when category changes
+  useEffect(() => {
+    setCurrentPage(1);
+    setAllProducts([]);
+  }, [selectedCategory]);
 
   const handleLoadMore = () => {
     setCurrentPage(prev => prev + 1);
@@ -112,6 +125,7 @@ export default function Marketplace() {
       <div className="mb-6">
         <p className="text-gray-600" data-testid="text-results-count">
           {isLoading ? "Loading..." : `${filteredProducts.length} products found`}
+          {productData?.total && ` (${productData.total} total)`}
         </p>
       </div>
 
@@ -122,7 +136,7 @@ export default function Marketplace() {
             <div key={i} className="bg-gray-200 animate-pulse rounded-2xl h-80"></div>
           ))}
         </div>
-      ) : filteredProducts.length === 0 ? (
+      ) : filteredProducts.length === 0 && !isLoading ? (
         <div className="text-center py-12">
           <div className="text-gray-400 mb-4">
             <svg className="w-16 h-16 mx-auto" fill="currentColor" viewBox="0 0 24 24">
@@ -131,6 +145,9 @@ export default function Marketplace() {
           </div>
           <h3 className="text-lg font-semibold text-gray-900 mb-2">No products found</h3>
           <p className="text-gray-600 mb-4">Try adjusting your search or filters</p>
+          {error && (
+            <p className="text-red-600 text-sm mt-2">Error: {error.message}</p>
+          )}
         </div>
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">

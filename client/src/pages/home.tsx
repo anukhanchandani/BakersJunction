@@ -10,8 +10,12 @@ import RecipeCard from "@/components/recipe-card";
 
 export default function Home() {
   const { data: featuredProducts } = useQuery({
-    queryKey: ["/api/products"],
-    select: (products: any[]) => products.slice(0, 4),
+    queryKey: ["/api/products", "featured"],
+    queryFn: async () => {
+      const response = await fetch("/api/products?page=1&limit=4");
+      const data = await response.json();
+      return data.products || [];
+    },
   });
 
   const { data: featuredCourses } = useQuery({
