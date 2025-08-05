@@ -14,6 +14,7 @@ import Business from "@/pages/business";
 import AdminDashboard from "@/pages/admin/dashboard";
 import AdminCourses from "@/pages/admin/courses";
 import AdminCommissions from "@/pages/admin/commissions";
+import ProductDetail from "@/pages/product-detail";
 import Login from "@/pages/auth/login";
 import Register from "@/pages/auth/register";
 import BakerPayment from "@/pages/auth/baker-payment";
@@ -44,6 +45,7 @@ function Router() {
           <Route path="/recipes" component={Recipes} />
           <Route path="/community" component={Community} />
           <Route path="/business" component={Business} />
+          <Route path="/product/:id" component={ProductDetail} />
           <Route path="/admin" component={AdminDashboard} />
           <Route path="/admin/courses" component={AdminCourses} />
           <Route path="/admin/commissions" component={AdminCommissions} />

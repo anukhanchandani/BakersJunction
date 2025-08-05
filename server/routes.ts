@@ -442,6 +442,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Single Product API
+  app.get("/api/products/:id", async (req, res) => {
+    try {
+      const productId = req.params.id;
+      const product = await storage.getProduct(productId);
+      
+      if (!product) {
+        return res.status(404).json({ error: "Product not found" });
+      }
+
+      // Enrich with baker info (excluding sensitive data)
+      const baker = await storage.getUser(product.bakerId);
+      if (baker) {
+        const { password, ...safeUser } = baker;
+        const enrichedProduct = { ...product, baker: safeUser };
+        res.json(enrichedProduct);
+      } else {
+        res.json(product);
+      }
+    } catch (error: any) {
+      console.error("Error fetching product:", error);
+      res.status(500).json({ error: "Failed to fetch product: " + error.message });
+    }
+  });
+
   app.get("/api/products/:id", async (req, res) => {
     try {
       const product = await storage.getProduct(req.params.id);

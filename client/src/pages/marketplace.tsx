@@ -81,16 +81,7 @@ export default function Marketplace() {
     setCurrentPage(prev => prev + 1);
   };
 
-  console.log("Render state:", { 
-    isLoading, 
-    isFetched, 
-    allProductsLength: allProducts.length, 
-    filteredProductsLength: filteredProducts.length,
-    currentPage,
-    selectedCategory,
-    productData: productData ? "exists" : "null",
-    error: error ? error.message : "none"
-  });
+
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">

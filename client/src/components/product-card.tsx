@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Star, MapPin } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { Link } from "wouter";
 
 interface ProductCardProps {
   product: {
@@ -95,18 +96,20 @@ Please share more details about availability, delivery options, and any customiz
 
   return (
     <Card className="overflow-hidden hover:shadow-xl transition-shadow group border border-gray-100">
-      <div className="relative">
-        <img 
-          src={product.images[0] || "https://images.unsplash.com/photo-1578985545062-69928b1d9587?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=300"} 
-          alt={product.name}
-          className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
-        />
-        {!product.isAvailable && (
-          <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center">
-            <Badge variant="destructive">Out of Stock</Badge>
-          </div>
-        )}
-      </div>
+      <Link href={`/product/${product.id}`}>
+        <div className="relative cursor-pointer">
+          <img 
+            src={product.images[0] || "https://images.unsplash.com/photo-1578985545062-69928b1d9587?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=300"} 
+            alt={product.name}
+            className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
+          />
+          {!product.isAvailable && (
+            <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center">
+              <Badge variant="destructive">Out of Stock</Badge>
+            </div>
+          )}
+        </div>
+      </Link>
       
       <CardContent className="p-4">
         <div className="flex items-center justify-between mb-2">
@@ -121,9 +124,11 @@ Please share more details about availability, delivery options, and any customiz
           </div>
         </div>
         
-        <h3 className="font-semibold text-gray-900 mb-1" data-testid={`product-name-${product.id}`}>
-          {product.name}
-        </h3>
+        <Link href={`/product/${product.id}`}>
+          <h3 className="font-semibold text-gray-900 mb-1 hover:text-whatsapp cursor-pointer transition-colors" data-testid={`product-name-${product.id}`}>
+            {product.name}
+          </h3>
+        </Link>
         <p className="text-gray-600 text-sm mb-2 line-clamp-2">{product.description}</p>
         
         {/* Tags */}
